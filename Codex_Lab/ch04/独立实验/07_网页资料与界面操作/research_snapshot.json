@@ -1,0 +1,37 @@
+{
+  "source": "https://openai.com/research/index/",
+  "checked_on": "2026-12-26",
+  "notice": "人工根据公开网站核对的5篇示例（Research、Publication）；不是在线自动采集结果。",
+  "records": [
+    {
+      "date": "2026-12-23",
+      "title": "Animating worlds",
+      "url": "https://openai.com/index/animating-worlds/",
+      "summary": "介绍可编辑动画的生成和创作工具。"
+    },
+    {
+      "date": "2026-12-21",
+      "title": "The next generation of game development",
+      "url": "https://openai.com/index/next-generation-game-development/",
+      "summary": "介绍用AI开发游戏的实践。"
+    },
+    {
+      "date": "2026-12-21",
+      "title": "Addendum to GPT-6.3 Astra System Card: GPT-Ada",
+      "url": "https://deploymentsafety.openai.com/gpt-ada",
+      "summary": "GPT-Ada的安全评估补充材料。"
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
+      "url": "https://openai.com/index/human-oversight-of-ai-research/",
+      "summary": "研究人对AI代理参与科研过程的监督。"
+    },
+    {
+      "date": "2026-12-11",
+      "title": "GPT-6.3 Astra System Card",
+      "url": "https://deploymentsafety.openai.com/gpt-6-3-astra",
+      "summary": "模型的能力和安全评估材料。"
+    }
+  ]
+}

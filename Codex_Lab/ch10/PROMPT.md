@@ -13,3 +13,7 @@
 ## 沉淀工作方法
 
 请创建part-compatibility Skill，保存型号、批次、配件、依据及未知情况的核查方法。正式知识仍在共享知识来源中维护。运行原售后业务和故障测试，保存两个应用的查询对照和版本。
+
+## 插件核查
+
+将checkpoint/part-compatibility-plugin准备到独立目录，检查.codex-plugin/plugin.json及skills。支持本地插件的客户端可按官方说明安装。连接已更新的共享知识后核查C500 B批次/G1与一个未记录组合：应分别有K04依据和未知；没有知识连接时不可编造。

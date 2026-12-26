@@ -29,3 +29,7 @@
 ## E.3 运行参考程序
 
 在 Codex_Lab 目录，按总体说明启动，例如 python start.py --chapter 6。Windows也可双击 start.bat；macOS/Linux可用 python3。默认参考程序使用规则模拟，不等同于调用真实模型。
+
+## 补充实验与CLI
+
+第3章会话交接参考：ch03/materials/待办事项_参考.md。第4章独立实验：ch04/独立实验/07_网页资料与界面操作。CLI安装、会话及故障处理见[附录F](appendix-f-cli-guide.md)。

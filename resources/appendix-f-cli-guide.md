@@ -1,0 +1,178 @@
+# 附录F　Codex CLI使用手册
+
+Codex CLI让我们直接在终端中启动项目会话，也能由程序以非交互方式调用Codex。本附录集中介绍从安装、登录到常用命令的操作方式。Windows、macOS和Linux的操作略有差异，命令选项以本机codex --help及官方文档为准。
+
+## F.1　安装与更新
+
+如果已安装Codex CLI，先在终端执行以下命令。能显示版本号，就不必重复安装。
+
+```text
+codex --version
+```
+
+尚未安装时，可使用官方CLI安装方式。以npm为例，先安装受支持的Node.js长期支持版本（从nodejs.org获取），重新打开终端，依次运行：
+
+```text
+node --version
+npm --version
+npm install -g @openai/codex
+codex --version
+```
+
+安装成功后应显示codex-cli及版本号。如果以后需要升级，运行npm install -g @openai/codex@latest，再检查版本。官方CLI安装说明也提供其他方式。[F-1]
+
+## F.2　登录与检查账号状态
+
+```text
+codex login
+codex login status
+```
+
+第一条命令通常打开浏览器完成登录，第二条用于确认登录状态。可使用得到授权的ChatGPT账号；选择API密钥方式的读者则应按官方说明配置密钥与计费，不要把密钥放到提示词或项目文件中。
+
+如果本机浏览器回调无法使用，且账号或组织已启用设备码认证，可尝试：
+
+```text
+codex login --device-auth
+```
+
+按终端给出的官方地址和设备码完成认证，再运行codex login status。设备码仅自行使用。若出现Windows套接字访问错误10013，参见F.8；不要为了登录而关闭系统安全防护。[F-2]
+
+## F.3　打开项目并进行第一次操作
+
+Windows中，在资源管理器打开已经下载的Codex_Lab/my-project，在地址栏输入powershell并回车。先确认工作目录及CLI是否可用：
+
+```text
+Get-Location
+Get-Command codex
+codex --sandbox workspace-write --ask-for-approval on-request
+```
+
+macOS或Linux中，可打开终端，输入cd和一个空格，再将my-project文件夹拖入终端或输入其实际路径，回车后执行：
+
+```text
+pwd
+command -v codex
+codex --sandbox workspace-write --ask-for-approval on-request
+```
+
+窗口出现交互输入区后，输入下面的任务：
+
+> 请只读取当前项目中的README.md（如不存在，列出当前目录的文件），告诉我项目的用途和你实际读取的文件。不要修改文件。
+
+预期看到Codex对当前目录的读取记录和回答。若当前目录并非my-project，输入/exit退出后改到正确目录再启动。新建独立项目时，可以在新会话输入/init，请Codex形成初始AGENTS.md；已有项目指引时先阅读，不覆盖原有规则。
+
+## F.4　继续会话及创建分支
+
+退出交互会话后，在终端执行下列命令，可选择原会话继续，也可从历史会话分出新的讨论。第3章已经安排了一次完整的实际体验。
+
+CLI会话操作速查
+
+| 目的 | 终端命令 | 预期界面或结果 |
+| --- | --- | --- |
+| 新建会话 | codex | 进入新的交互会话 |
+| 选择历史会话继续 | codex resume | 出现历史会话选择入口 |
+| 接续最近会话 | codex resume --last | 打开最近的相应会话 |
+| 从旧会话创建分支 | codex fork | 选择会话并建立新的讨论分支 |
+
+交互区中输入/exit退出后再运行这些终端命令。会话的分支不是文件的分支，若需要隔离代码修改，应另行使用独立目录或Git工作树。
+
+## F.5　交互会话常用命令
+
+下列命令在支持它们的CLI版本中可直接输入交互区。输入/可以查看当前版本提供的命令；不要在PowerShell或普通终端中直接输入这些斜杠命令。
+
+交互命令速查
+
+| 命令 | 用途 |
+| --- | --- |
+| /model | 查看或选择可用模型及推理配置 |
+| /status | 查看当前会话状态 |
+| /permissions | 查看或调整本次会话的权限（以实际版本为准） |
+| /plan | 进入规划工作方式 |
+| /review | 发起代码审阅 |
+| /mcp | 查看MCP连接与工具 |
+| /subagents | 查看子智能体活动（支持时） |
+| /compact | 压缩长会话上下文 |
+| /init | 在新项目中形成AGENTS.md初始指引 |
+| /exit | 退出交互会话 |
+
+如果某条命令不存在，先查看交互区的命令列表以及codex --help，不需要为了书中的命令强行修改安装环境。[F-3][F-4]
+
+## F.6　配置与扩展
+
+CLI用户级配置通常位于 ~/.codex/config.toml（Windows中~代表当前用户主目录），受信任的项目还可采用项目内.codex/config.toml。项目规则、Skill则分别保存在AGENTS.md及项目的.agents/skills等目录；这些是不同用途的文件。
+
+常用配置的位置
+
+| 位置 | 主要用途 |
+| --- | --- |
+| ~/.codex/config.toml | 用户级模型、权限或MCP等配置 |
+| .codex/config.toml | 受信任项目范围内的配置 |
+| AGENTS.md | 项目工作指引 |
+| .agents/skills/ | 当前项目的可复用技能 |
+
+例如，按照第4章接入MCP后，用以下命令查看已经登记的服务。
+
+```text
+codex mcp list
+codex mcp --help
+```
+
+不必手改配置文件来完成每一项设置。需要修改时，先请Codex读取当前配置、说明影响，核对后再修改指定项，并保留备份。[F-4][F-5][F-6]
+
+## F.7　由程序非交互调用Codex
+
+在独立测试目录打开终端，先通过已有的CLI会话确认登录和读文件能力，然后退出交互会话。以下命令只申请读取当前目录，并将事件流与最终答复分别保存为两份文件：
+
+```text
+codex exec --sandbox read-only --skip-git-repo-check --json --output-last-message result.md "只列出当前目录中的文件，不修改文件。" > events.jsonl
+```
+
+正常结束后应看到result.md和events.jsonl。前者是最后的答复，后者为JSON Lines事件流，可检查回合、工具及错误事件。Windows PowerShell中输入$LASTEXITCODE，macOS/Linux中输入echo $?，检查是否成功退出。仅有输出文件并不代表任务成功，应同时核对退出状态、事件以及答复。
+
+```text
+codex exec --help
+```
+
+第4章的软件调用实验进一步展示了如何把真实事件与结构化报告放到应用页面。若账号或环境不允许调用，则保留错误并完成离线参考验证，不将模拟结果视作真实模型输出。[F-4]
+
+## F.8　常见问题
+
+CLI排障速查
+
+| 遇到的问题 | 处理方式 |
+| --- | --- |
+| 找不到codex命令 | 重新打开终端，检查codex --version；Windows用Get-Command codex，macOS/Linux用command -v codex。确认安装位置在PATH中。 |
+| PowerShell阻止脚本执行 | 先检查是否可用codex.cmd或npm.cmd；不为此降低整台计算机的执行策略。 |
+| 登录失败（Windows错误10013） | 使用下方命令检查端口；如1455处于系统保留范围，优先尝试获准的设备码认证或联系管理员。 |
+| 登录成功但任务报错 | 运行codex login status；检查连接、账号权限、工作目录和实际错误日志。不要提交完整密钥或身份凭据。 |
+| MCP未加载 | 运行codex mcp list及会话内/mcp；核对服务器绝对路径、解释器和服务启动错误。 |
+| 找不到Python | 输入python --version；macOS/Linux也可检查python3 --version，请Codex选用实际可用的解释器。 |
+| 中文日志显示乱码 | 先核实日志文件原本的编码；在Windows PowerShell尝试Get-Content -Encoding UTF8 文件名。不要把显示乱码当作模型答复错误。 |
+
+Windows登录端口排查可在PowerShell运行：
+
+```text
+netstat -ano | findstr :1455
+netsh interface ipv4 show excludedportrange protocol=tcp
+```
+
+第一条用于查看当前连接或监听，第二条列出系统保留范围。没有监听记录不代表端口一定可用。如果1455被系统保留，不要随意删除保留端口或停用网络系统服务。
+
+查阅官方说明时，可在learn.chatgpt.com的Codex文档中搜索CLI、Authentication、CLI reference、Slash commands、Configuration等标题。本附录的电子版和配套入口位于GitHub仓库resources/appendix-f-cli-guide.md。
+
+## 官方出处
+
+[F-1] OpenAI, Codex CLI. learn.chatgpt.com/docs/codex/cli。
+
+[F-2] OpenAI, Authentication. learn.chatgpt.com/docs/auth?surface=cli。
+
+[F-3] OpenAI, Developer commands. learn.chatgpt.com/docs/developer-commands?surface=cli。
+
+[F-4] OpenAI, CLI reference. learn.chatgpt.com/docs/cli/reference。
+
+[F-5] OpenAI, Configuration basics. learn.chatgpt.com/docs/config-file/config-basic。
+
+[F-6] OpenAI, AGENTS.md. learn.chatgpt.com/docs/agent-configuration/agents-md。
+
+第4章公开资料练习来源：OpenAI, Research index（openai.com/research/index/，核对日期2026-12-26）。
