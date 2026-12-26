@@ -18,4 +18,4 @@
 
 > 读取context_answers.md及业务资料，把已确认结论、尚待核实问题及下一步工作保存到docs/待办事项.md。
 
-人工参考：../ch03/materials/待办事项_参考.md。开启相同项目的新会话，不给资料路径，只问001、006，检查实际读取的依据。之后依书稿3.5.3执行 codex、/exit、codex resume --last、/exit、codex fork，讨论B001且不修改文件。分支会话不隔离文件系统。CLI安装登录见附录F。
+人工参考：../ch03/materials/待办事项_参考.md。开启相同项目的新会话，先不提供资料路径，询问001、006并检查项目指引是否生效。保存待办后，再开新会话，请读取docs/待办事项.md并说明B001还需核实的事项。之后依书稿3.5.3执行 codex、/exit、codex resume --last、/exit、codex fork，讨论B001且不修改文件。分支会话不隔离文件系统。CLI安装登录见附录F。
