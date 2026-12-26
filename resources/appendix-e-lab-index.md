@@ -1,0 +1,31 @@
+# 附录E｜本书连续实战配套资源索引
+
+当前仓库在 [Codex_Lab](../Codex_Lab/README.md) 中完整保留 v1.3 连续实战配套。下载仓库 ZIP 后解压，进入 Codex_Lab 目录；所有教学数据为虚构。
+
+## E.1 按章节选取实战材料
+
+- [ch01](../Codex_Lab/ch01/README.md)（1.4）　从功能地图了解Codex，无需安装全部扩展软件。
+- [ch02](../Codex_Lab/ch02/README.md)（2.5）　在Codex中打开my-project，整理顾客咨询并比较模型与推理配置。
+- [ch03](../Codex_Lab/ch03/README.md)（3.5）　加入店铺业务资料，比较信息供给带来的差异。
+- [ch04](../Codex_Lab/ch04/README.md)（4.6）　配备只读订单查询、MCP示例和Skill；独立实验/包含能力诊断、工具调用、经营分析Skill、视频MCP和软件交付实验。
+- [ch05](../Codex_Lab/ch05/README.md)（5.7）　建设可在命令行运行的售后咨询智能体。
+- [ch06](../Codex_Lab/ch06/README.md)（6.6）　建设只读网页原型。
+- [ch07](../Codex_Lab/ch07/README.md)（7.4）　以咨询原型为基础设计售后系统。
+- [ch08](../Codex_Lab/ch08/README.md)（8.8）　开发并验收售后业务系统，体验补寄、换货与人工审批。
+- [ch09](../Codex_Lab/ch09/README.md)（9.4）　复现重复办理故障，检查待办与恢复。
+- [ch10](../Codex_Lab/ch10/README.md)（10.4）　运行售后客服与商品咨询两个应用，验证共享知识更新。
+
+## E.2 查找配套文件
+
+- [总体说明](../Codex_Lab/README.md)
+- [持续建设项目](../Codex_Lab/my-project/)
+- [操作手册](../Codex_Lab/操作手册.md)
+- [第四章四项补充实验](../Codex_Lab/第四章四项补充实验.md)
+- [功能备查](../Codex_Lab/功能备查/)
+- [离线验证](../Codex_Lab/verification/)
+
+每章的 README.md、PROMPT.md 和 checkpoint/ 分别对应任务说明、给 Codex 的任务材料和阶段参考成果；以实际目录为准。
+
+## E.3 运行参考程序
+
+在 Codex_Lab 目录，按总体说明启动，例如 python start.py --chapter 6。Windows也可双击 start.bat；macOS/Linux可用 python3。默认参考程序使用规则模拟，不等同于调用真实模型。

@@ -1,0 +1,23 @@
+# 附录A｜AI应用开发开源资源地图
+按书中20个应用方向查找项目。各项目名称链接至原仓库，保留书中用途、接入方式及综合应用。星数和许可证来自2026年12月25日书稿快照，并非实时数据；实际使用前请阅读项目最新文档与许可。未复制第三方项目代码、演示图或素材。
+
+- [A.1 用AI开发游戏](A01-game-development.md)
+- [A.2 用AI制作短剧、动画和视频](A02-video-and-animation.md)
+- [A.3 用AI开发手机应用](A03-mobile-apps.md)
+- [A.4 用AI建设网站和互联网产品](A04-web-products.md)
+- [A.5 用AI制作PPT、信息图和知识图示](A05-presentations-and-diagrams.md)
+- [A.6 用AI进行三维建模与3D打印](A06-3d-modeling-and-printing.md)
+- [A.7 用AI建设个人知识库和阅读工具](A07-knowledge-and-reading.md)
+- [A.8 用AI建设个人助理与日常自动化](A08-personal-assistants.md)
+- [A.9 用AI进行数据分析与可视化](A09-data-analysis.md)
+- [A.10 用AI管理智能家居与开发小型硬件](A10-smart-home-and-hardware.md)
+- [A.11 用AI建设自己的教学与学习工具](A11-education.md)
+- [A.12 用AI建立个人数字档案](A12-digital-archives.md)
+- [A.13 用AI辅助科研与专题研究](A13-research.md)
+- [A.14 用AI辅助工程设计](A14-engineering-design.md)
+- [A.15 用AI建设企业业务应用](A15-enterprise-apps.md)
+- [A.16 用AI建设电商运营工具](A16-ecommerce.md)
+- [A.17 用AI开展商业与市场研究](A17-market-research.md)
+- [A.18 用AI处理地图和地理信息](A18-maps-and-gis.md)
+- [A.19 用AI参与机器人开发与仿真](A19-robotics.md)
+- [A.20 建设本地化的个人AI环境](A20-local-ai.md)
