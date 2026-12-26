@@ -18,8 +18,10 @@
 
 > 请从 https://github.com/ewanyuan/Codex-Advanced-Handbook 获取本书配套资料，保存到当前目录下的 Codex-Advanced-Handbook 文件夹。优先使用Git克隆；如果本机没有Git，可下载仓库ZIP并解压。保留原有文件，不覆盖已有的学习成果。检查 Codex_Lab/my-project 和 Codex_Lab/ch02/materials 是否存在，告诉我 my-project 的完整路径。
 
-获取后打开 `Codex_Lab/my-project` 作为工作目录。Codex无法联网时，可以在仓库页面选择 **Code → Download ZIP** 后解压，或通过Git自行克隆。各章在同一 my-project 中接续，章节资料可以通过 `../chNN/materials/` 与 `../chNN/checkpoint/` 读取。读者负责模型选择、环境授权及业务验收；文件准备、备份、测试和程序启动交给Codex。各章 [提示词及配套实验](Codex_Lab/README.md) 与书稿 V1.28 相对应，原有 v1.3 阶段参考程序及教学数据不变。
+获取后打开 `Codex_Lab/my-project` 作为工作目录。Codex无法联网时，可以在仓库页面选择 **Code → Download ZIP** 后解压，或通过Git自行克隆。各章在同一 my-project 中接续，章节资料可以通过 `../chNN/materials/` 与 `../chNN/checkpoint/` 读取。读者负责模型选择、环境授权及业务验收；文件准备、备份、测试和程序启动交给Codex。各章 [提示词及配套实验](Codex_Lab/README.md) 与书稿 V1.29 相对应，原有 v1.3 阶段参考程序及教学数据不变。
 
-所有连续实验的业务数据均为虚构教学数据。默认参考程序采用规则模拟；读者自行运行的真实模型结果受账号、环境及模型配置影响。
+所有连续实验的业务数据均为虚构教学数据。第5至10章参考程序默认真实AI调用；没有API条件时明确使用--offline，仅验证规则与业务流程。实际模型结果受账号、环境及模型配置影响。
 
 配套材料使用说明见 [Codex_Lab 中的授权说明](Codex_Lab/配套材料使用说明_待授权确认.md)。第三方项目适用各自许可；本次未另行指定仓库整体开源许可证。
+
+第5至10章真实AI主线的配置见 [Codex_Lab/README.md](Codex_Lab/README.md)。没有API条件时可显式使用 --offline。

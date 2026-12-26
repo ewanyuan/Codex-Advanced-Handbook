@@ -1,5 +1,6 @@
-"""可选真实模型：Responses API 工具调用，仅给出建议。离线模式是规则模拟，不冒充模型。"""
+"""真实模型：Responses API 工具调用，仅给出建议。离线模式是规则模拟，不冒充模型。"""
 import json,os,urllib.request,urllib.error
+from pathlib import Path
 from errors import RuleError
 
 def schema(name,description,fields):
@@ -9,7 +10,7 @@ def post(payload):
     key=os.environ.get("OPENAI_API_KEY")
     model=os.environ.get("OPENAI_MODEL")
     if not key or not model:raise RuleError("真实模型模式需设置 OPENAI_API_KEY 和 OPENAI_MODEL")
-    req=urllib.request.Request("https://api.openai.com/v1/responses",data=json.dumps({"model":model,"store":False,**payload}).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},method="POST")
+    req=urllib.request.Request("https://api.openai.com/v1/responses",data=json.dumps({"model":model,"store":False,"include":["reasoning.encrypted_content"],**payload}).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},method="POST")
     try:
         with urllib.request.urlopen(req,timeout=90) as r:return json.load(r)
     except urllib.error.HTTPError as ex:raise RuleError(f"模型接口 HTTP {ex.code}，检查模型名称、权限与额度") from None
@@ -18,38 +19,66 @@ def post(payload):
 def respond(service,order_id,message,live=False,transport=post):
     order=service.order(order_id)
     if not live:
+        # Offline teaching fallback: use confirmed facts, not a model or fabricated call.
+        trace=["query_order"]
         if any(w in message for w in ("适配","兼容","能不能使用","能使用","用哪个","能不能用")):
             part=next((v for v in ("G1","G2") if v in message.upper()),None)
             if part is None:
-                return {"text":"请说明配件型号。未取得兼容依据前不能推荐。","proposal":"","trace":["query_order"]}
+                return {"text":"请说明配件型号。未取得兼容依据前不能推荐。","proposal":"","trace":trace}
             k=service.compat(order["product"],order["batch"],part)
-            return {"text":f"{part}：{k['result']}；依据：{k['evidence']}。","proposal":"","trace":["query_order","query_compat"]}
-        if "换货" in message or "换新" in message or (order.get("shipment_eta")=="周日" and "周六" in message and (order.get("store_stock") or 0)>0):kind="换货"
-        elif any(w in message for w in ("补寄","杯盖","配件","破")):kind="补寄"
-        else:return {"text":"请说明需要补寄杯盖还是整件换货。","proposal":"","trace":[]}
+            return {"text":f"{part}：{k['result']}；依据：{k['evidence']}。","proposal":"","trace":trace+["query_compat"]}
         if not(order["eligible"] and order["verified_damage"]):
-            return {"text":"该订单尚未核实办理资格或破损情况，需要人工核实；不允许直接提交。","proposal":"","trace":["query_order"]}
-        return {"text":f"已读取订单 {order_id}。"+(f"预计配送{order.get('shipment_eta')}，门店查询库存{order.get('store_stock')}件；仍须核实预留。 " if kind=="换货" and order.get("store_stock") else "")+f"建议申请{kind}。"+("整件换货须经营者批准。" if kind=="换货" else "顾客确认后可提交普通补寄申请。"),"proposal":kind,"trace":["query_order","propose_action"]}
+            return {"text":"尚未核实办理资格或破损情况，需要人工核实；暂不能提出办理申请。","proposal":"","trace":trace}
+        urgent=any(w in message for w in ("周六","今天","明天","出门","急","赶"))
+        explicit_exchange=any(w in message for w in ("换货","换新","整杯","杯身"))
+        lid="杯盖" in order.get("note","") and "破损" in order.get("note","")
+        stock=order.get("store_stock")
+        eta=order.get("shipment_eta") or "未知"
+        if lid and not explicit_exchange:
+            text="订单记录显示杯盖破损，符合普通补寄条件，建议申请补寄；顾客确认后可提交。"
+            if "杯盖" not in message:text+="请确认是否只有杯盖损坏，如杯身也损坏需再核实。"
+            if urgent:text+=f"配送预计为{eta}，"+("附近门店查询无库存。" if stock==0 else "门店库存仍需核实。")+"请先核实补寄时效，暂不能保证按时获得水杯。"
+            return {"text":text,"proposal":"补寄" if "杯盖" in message or "补寄" in message else "","trace":trace}
+        if explicit_exchange or (urgent and eta=="周日" and (stock or 0)>0):
+            text=f"订单记录显示破损和办理资格已核实，预计配送{eta}，门店查询库存{stock if stock is not None else '未知'}件。"
+            if stock and stock>0:text+="建议申请换货，先核实门店可预留及办理时间。"
+            else:text+="可研究换货，但门店暂无可确认库存，先核实配送时效。"
+            text+="整件换货须经营者批准，不代表已经预留或办理。"
+            return {"text":text,"proposal":"换货" if stock or explicit_exchange else "","trace":trace}
+        if any(w in message for w in ("补寄","杯盖","配件","破")):
+            return {"text":"订单已核实破损及资格，请确认是否属于普通配件补寄；确认配件和时效后才能提出补寄申请。","proposal":"","trace":trace}
+        return {"text":"请说明损坏部位、需要补寄的配件或期望换货，以及希望解决的时间。","proposal":"","trace":trace}
     tools=[schema("query_order","读取本次选中的模拟订单",[]),schema("query_compat","查询所选订单商品和指定杯盖的兼容知识",["part"]),schema("propose_action","提出补寄或换货建议，只记录建议，不实际办理",["kind"])]
-    ins="你是教学模拟售后客服。先使用 query_order 读取客观事实。只能提出建议，不能批准或声称已办理。若未核实资格或破损情况，不提出办理。需要业务办理时调用 propose_action(kind=补寄 或 换货)。需要人工审批时明确说明。不要编造业务事实。"
+    policy=Path(__file__).with_name("docs").joinpath("policy.md").read_text(encoding="utf-8")
+    ins=("你是售后咨询助手，全部是虚构教学订单。先查询订单，再理解顾客真正想解决的问题，结合如下现行规则回答。"
+         "依订单记录的损坏部位选择方案：明确为杯盖破损应优先考虑普通补寄，泛称杯子坏了且损坏部位不清时先确认，不能直接推荐整件换货。"
+         "顾客有时间要求时比较预计送达和门店库存；未知时效需核实，库存0不能承诺到店有货，库存快照不是预留。"
+         "未核实资格或破损不提出办理；仅在顾客诉求明确且有依据时调用 propose_action。普通补寄须顾客确认，整件换货须经营者批准。"
+         "不声称已经受理、预留、寄出或办结；简明、自然地回答顾客，列出待核实事项。不要编造业务事实。\n现行规则：\n"+policy)
     items=[{"role":"user","content":f"模拟订单 {order_id}；顾客诉求：{message}"}];trace=[];proposal=""
     for _ in range(6):
-        res=transport({"instructions":ins,"input":items,"tools":tools,"parallel_tool_calls":False})
+        res=transport({"instructions":ins,"input":items,"tools":tools,"parallel_tool_calls":False,**({"tool_choice":{"type":"function","name":"query_order"}} if not trace else {})})
         output=res.get("output",[])
         items.extend(output)
         calls=[x for x in output if x.get("type")=="function_call"]
         if not calls:
             content="".join(y.get("text","") for x in output if x.get("type")=="message" for y in x.get("content",[]) if y.get("type")=="output_text")
-            return {"text":content or "模型未返回说明，请重新尝试。","proposal":proposal,"trace":trace}
+            if "query_order" not in trace or not content.strip():
+                raise RuleError("模型未返回可核查的咨询结果；请重试")
+            return {"text":content,"proposal":proposal,"trace":trace,"evidence":{"order":order["id"],"source":order.get("source"),"policy":"docs/policy.md"},"mode":"live"}
         for call in calls:
             name=call.get("name");args=json.loads(call.get("arguments","{}"));trace.append(name)
             if name=="query_order":answer=order
             elif name=="query_compat":answer=service.compat(order["product"],order["batch"],args.get("part",""))
             elif name=="propose_action":
                 kind=args.get("kind")
-                if kind in ("补寄","换货") and order["eligible"] and order["verified_damage"]:
-                    proposal=kind;answer={"suggestion":kind,"status":"等待顾客明确确认；此处无业务写入"}
-                else:answer={"status":"拒绝建议：资格未核实或动作不支持"}
+                lid="杯盖" in order.get("note","") and "破损" in order.get("note","")
+                explicit_exchange=any(w in message for w in ("换货","换新","整杯","杯身"))
+                if ("query_order" in trace and kind in ("补寄","换货") and order["eligible"] and order["verified_damage"]
+                    and not (kind=="换货" and lid and not explicit_exchange)
+                    and not (kind=="补寄" and lid and "杯盖" not in message and "补寄" not in message)):
+                    proposal=kind;answer={"suggestion":kind,"status":"等待顾客明确确认；"+("整件换货需经营者批准；" if kind=="换货" else "")+"此处无业务写入"}
+                else:answer={"status":"拒绝建议：资格、业务依据或办理方式不满足条件"}
             else:answer={"error":"不支持该工具"}
             items.append({"type":"function_call_output","call_id":call["call_id"],"output":json.dumps(answer,ensure_ascii=False)})
     raise RuleError("模型工具调用轮次达到上限；未执行任何业务写入")
@@ -63,15 +92,17 @@ def advise(service,product,batch,message,live=False,transport=post):
         return {"text":text,"trace":["list_compatible_parts"],"evidence":possibilities}
     tools=[schema("list_compatible_parts","按用户给定型号与批次查询全部配件兼容记录",[]),schema("list_products","查询教学商品属性、价格与库存",[])]
     from service import FIXTURES
-    ins="你是教学商品咨询助手。必须先查询工具，只有适配结论和价格库存有证据才推荐；待核实不能推荐。不办理订单、补寄或换货，不虚构商品信息。"
+    ins="你是教学商品咨询助手。先查询当前正式知识，只推荐已确认适配的配件；未确认的明确待核实。区分已确认、不适配和待核实，说明对应记录依据。价格库存仅在需求明确且有实际查询证据时提供。不办理订单、补寄或换货，不虚构商品信息。"
     items=[{"role":"user","content":f"型号 {product}，批次 {batch or '未知'}，咨询：{message}"}];trace=[]
     for _ in range(6):
-        res=transport({"instructions":ins,"input":items,"tools":tools,"parallel_tool_calls":False})
+        res=transport({"instructions":ins,"input":items,"tools":tools,"parallel_tool_calls":False,**({"tool_choice":{"type":"function","name":"list_compatible_parts"}} if not trace else {})})
         output=res.get("output",[]);items.extend(output)
         calls=[i for i in output if i.get("type")=="function_call"]
         if not calls:
             content="".join(y.get("text","") for x in output if x.get("type")=="message" for y in x.get("content",[]) if y.get("type")=="output_text")
-            return {"text":content or "模型未返回说明","trace":trace,"evidence":possibilities}
+            if "list_compatible_parts" not in trace or not content.strip():
+                raise RuleError("模型未返回可核查的商品建议；请重试")
+            return {"text":content,"trace":trace,"evidence":possibilities,"mode":"live"}
         for call in calls:
             n=call["name"];trace.append(n)
             answer=possibilities if n=="list_compatible_parts" else FIXTURES["products"] if n=="list_products" else {"error":"不支持"}

@@ -125,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
         except (RuleError,ValueError,KeyError) as ex:self.send(f'<h1>操作未完成</h1><p class="notice error">{E(ex)}</p><p><a href="/">返回并重试</a></p>',status=400)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--stage",type=int,choices=[8,9,10],default=8);p.add_argument("--app",choices=["customer","advisor"],default="customer");p.add_argument("--port",type=int,default=8765);p.add_argument("--db",type=Path);p.add_argument("--live",action="store_true")
+    p=argparse.ArgumentParser();p.add_argument("--stage",type=int,choices=[8,9,10],default=8);p.add_argument("--app",choices=["customer","advisor"],default="customer");p.add_argument("--port",type=int,default=8765);p.add_argument("--db",type=Path);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True)
     args=p.parse_args()
     if args.app=="advisor" and args.stage!=10:p.error("商品咨询助手从第十章开始")
     if args.live and not(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):p.error("先设置 OPENAI_API_KEY 和 OPENAI_MODEL")

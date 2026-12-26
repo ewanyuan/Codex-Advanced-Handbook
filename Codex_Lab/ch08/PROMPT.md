@@ -6,7 +6,7 @@
 
 如果尚未使用Git，可请Codex初始化本地仓库，并提交当前可运行原型作为基线，无需远程仓库。
 
-请先备份当前可运行的原型，读取 ../ch08/checkpoint/docs 中的business.md、architecture.md、interfaces.md和acceptance.md，与自己的docs/design.md对照；如有冲突，先报告并等待确认。保留已有readtools.py和agent.py，按照确认后的规格增加SQLite业务记录、顾客确认、经营者审批、仓库与门店实际办理的入口。模型只提出建议，程序校验资格和状态，不允许在审批或履约之前声称已办结。默认规则模拟，不连接真实业务。先实现最小业务闭环，再逐项执行验收。
+请备份当前可运行的原型，读取../ch08/checkpoint/docs中的business.md、architecture.md、interfaces.md和acceptance.md，与当前docs/design.md对照；如有冲突，先报告并等待确认。保留readtools.py和agent.py以及真实AI咨询入口，按确认后的规格增加SQLite业务记录、顾客确认、经营者审批、仓库及门店模拟办理入口。模型只提出建议，由程序校验资格、确认、审批及状态，不连接真实商户业务。先实现最小业务闭环，再逐项执行验收。
 
 ## 审阅本次代码变更
 

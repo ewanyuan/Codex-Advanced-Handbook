@@ -28,7 +28,7 @@ check('03 业务资料',context)
 for n,mods in [(4,('test_readtools',)),(5,('test_readtools','test_agent')),(6,('test_readtools','test_agent')),(7,('test_readtools','test_agent')),(8,('test_readtools','test_lab')),(9,('test_readtools','test_lab')),(10,('test_readtools','test_lab'))]:
     check(f'{n:02} 自动验收',lambda n=n,mods=mods:test(n,*mods))
 def cli():
-    p=run(5,'start.py','--order','B001','--message','杯子坏了周六出门')
+    p=run(5,'start.py','--offline','--order','B001','--message','杯子坏了周六出门')
     assert '规则模拟' in p.stdout and '周日' in p.stdout and '换货' in p.stdout
     (V/'ch05_cli.txt').write_text(p.stdout);return '实际输出包含周日送达、门店库存和换货审批'
 check('05 命令行',cli)
@@ -45,9 +45,9 @@ def act(p,page,path,button):
     return post(p,page,path,**{x.get('name'):x.get('value','') for x in f.xpath('.//input[@type="hidden"]') if x.get('name')!='csrf'})
 def serve(n,p,app=None):
     if app is None:
-        cmd=[sys.executable,'start.py','--port',str(p),'--no-browser']
+        cmd=[sys.executable,'start.py','--port',str(p),'--no-browser','--offline']
     else:
-        cmd=[sys.executable,'run.py','--stage',str(n),'--app',app,'--port',str(p),'--db',str(Path(tmp.name)/f'ch{n}.db')]
+        cmd=[sys.executable,'run.py','--stage',str(n),'--app',app,'--port',str(p),'--db',str(Path(tmp.name)/f'ch{n}.db'),'--offline']
     proc=subprocess.Popen(cmd,cwd=ROOT/f'ch{n:02}'/'checkpoint',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);procs.append(proc)
     for i in range(90):
         try:get(p);return
@@ -56,7 +56,7 @@ def serve(n,p,app=None):
 try:
     for n,p,app in [(6,18760,None),(7,18761,None),(8,18762,'customer'),(9,18763,'customer'),(10,18764,'customer'),(10,18765,'advisor')]:serve(n,p,app)
     for n,p in [(6,18760),(7,18761)]:
-        a=post(p,get(p),order='B001',message='杯子坏了周六出门'); b=post(p,get(p),order='C001',message='杯盖破了补寄')
+        a=post(p,get(p),order='B001',message='杯子坏了周六出门'); b=post(p,get(p),order='C001',message='杯盖破了补寄'); c=post(p,get(p),order='A001',message='杯子坏了，周六要出门'); assert all(x in txt(c) for x in ('补寄','杯盖','无库存','未知','核实'))
         assert '周日' in txt(a) and '核实' in txt(b)
         assert '不提交申请' in txt(a) and not a.xpath('//button[contains(text(),"确认提交")]')
         (V/f'ch{n:02}_response.html.txt').write_text(__import__('lxml').etree.tostring(a,encoding='unicode',method='html'),encoding='utf-8')

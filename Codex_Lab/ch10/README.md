@@ -10,3 +10,5 @@
     checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
 
 重复测试请Codex准备独立初始参考副本，确保K04未发布。供应商确认单_K01-K03.json和K04.md位于materials，插件示例manifest位于checkpoint/part-compatibility-plugin/.codex-plugin/plugin.json。
+
+真实AI主线：先按 Codex_Lab/README.md 配置 API 环境，再启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。

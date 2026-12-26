@@ -3,7 +3,7 @@ from urllib.parse import parse_qs
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from agent import respond
 from service import Service,RuleError
-p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=8765);p.add_argument("--live",action="store_true");p.add_argument("--no-browser",action="store_true");a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=8765);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True);p.add_argument("--no-browser",action="store_true");a=p.parse_args()
 if a.live and not (os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):raise SystemExit("真实模式需设置API密钥和模型")
 def e(x):return html.escape(str(x),quote=True)
 class H(BaseHTTPRequestHandler):

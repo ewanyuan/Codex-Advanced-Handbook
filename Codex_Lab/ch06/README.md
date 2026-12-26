@@ -8,3 +8,5 @@
     readtools、agent和只读服务从上一章延续，新增HTTP服务。
     双击checkpoint/start.bat或 python start.py。
     checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+
+真实AI主线：先按 Codex_Lab/README.md 配置 API 环境，再启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。
