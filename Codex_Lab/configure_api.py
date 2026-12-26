@@ -3,7 +3,7 @@ import argparse
 import getpass
 import sys
 import warnings
-from api_config import ConfigError, _native_backend, load_config, model_ids, probe, save_config
+from api_config import APIHTTPError, ConfigError, _native_backend, load_config, model_ids, probe, save_config
 
 
 def main():
@@ -53,6 +53,9 @@ def main():
                 probe(key, model)
             except ConfigError as exc:
                 print(exc)
+                if isinstance(exc, APIHTTPError) and exc.status == 429:
+                    print("本次验证已停止。请按提示处理后重新运行配置程序，原有配置不变。")
+                    return 1
                 continue
             save_config(key, model)
             print(f"配置成功：{model}。已验证Responses API工具调用及文本答复。")

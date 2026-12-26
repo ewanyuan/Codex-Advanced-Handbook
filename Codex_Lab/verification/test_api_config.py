@@ -60,17 +60,34 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, value, code=200):
-        data = json.dumps(value, ensure_ascii=False).encode()
+    def reply(self, value, code=200, retry=None):
+        data = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        if retry is not None:
+            self.send_header("Retry-After", retry)
         self.end_headers()
         self.wfile.write(data)
+
+    def reply_429(self):
+        code = self.path.rsplit("/", 1)[-1]
+        if code == "invalid":
+            return self.reply(b"not json", 429)
+        if code == "missing":
+            return self.reply({}, 429)
+        if code == "unknown":
+            return self.reply({"error": {"code": FAKE, "message": FAKE}}, 429)
+        if code == "quota_type":
+            return self.reply({"error": {"type": "insufficient_quota", "message": FAKE}}, 429)
+        return self.reply({"error": {"code": code, "message": FAKE}}, 429,
+                          retry="12" if code == "rate_limit_exceeded" else None)
 
     def do_GET(self):
         if self.headers.get("Authorization") != "Bearer " + FAKE:
             return self.reply({"error": "intentionally not logged"}, 401)
+        if self.path.startswith("/v1/test-429/"):
+            return self.reply_429()
         if self.path == "/v1/models":
             return self.reply({"data": [{"id": "fixture-other"}], "has_more": True, "last_id": "fixture-other"})
         if self.path == "/v1/models?after=fixture-other":
@@ -81,6 +98,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != "Bearer " + FAKE:
             return self.reply({}, 401)
         p = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path.startswith("/v1/test-429/"):
+            return self.reply_429()
+        if self.path == "/v1/responses" and p.get("model") == "fixture-other":
+            return self.reply({"error": {"code": "credit_balance_exhausted", "message": FAKE}}, 429)
         if self.path != "/v1/responses" or p.get("model") != MODEL or p.get("store") is not False:
             return self.reply({}, 400)
         inp = p["input"]
@@ -161,6 +182,45 @@ class Test(unittest.TestCase):
             cfg.model_ids(FAKE + "-wrong")
         with self.assertRaisesRegex(cfg.ConfigError, "400"):
             cfg.probe(FAKE, "not-available")
+
+    def test_http_429_diagnoses(self):
+        cases = {
+            "credit_balance_exhausted": "余额已用完",
+            "insufficient_quota": "不一定是余额为零",
+            "quota_type": "不一定是余额为零",
+            "organization_spend_limit_exceeded": "组织已达到支出上限",
+            "project_spend_limit_exceeded": "项目已达到支出上限",
+            "api_key_spend_limit_exceeded": "密钥已达到支出上限",
+            "organization_usage_limit_exceeded": "获准的使用额度",
+            "rate_limit_exceeded": "等待至少12秒",
+            "slow_down": "请求频率或速率达到限制",
+            "invalid": "不要仅凭429判断需要充值",
+            "missing": "不要仅凭429判断需要充值",
+            "unknown": "不要仅凭429判断需要充值",
+        }
+        for case, explanation in cases.items():
+            for payload in (None, {"model": MODEL}):
+                with self.subTest(case=case, method="GET" if payload is None else "POST"):
+                    with self.assertRaises(cfg.ConfigError) as caught:
+                        cfg.request_json(FAKE, "/test-429/" + case, payload)
+                    self.assertIn("API HTTP 429", str(caught.exception))
+                    self.assertIn(explanation, str(caught.exception))
+                    self.assertNotIn(FAKE, str(caught.exception))
+
+    def test_wizard_429_preserves_config_and_stops(self):
+        import contextlib
+        import io
+        self.save()
+        before = self.config.read_bytes()
+        output = io.StringIO()
+        with patch("sys.argv", ["configure_api.py"]), patch.object(sys.stdin, "isatty", return_value=True), patch.object(configure_api.getpass, "getpass", return_value=FAKE), patch("builtins.input", side_effect=["1", "y"]) as user_input, contextlib.redirect_stdout(output):
+            self.assertEqual(configure_api.main(), 1)
+        self.assertEqual(user_input.call_count, 2)
+        self.assertIn("余额已用完", output.getvalue())
+        self.assertIn("本次验证已停止", output.getvalue())
+        self.assertNotIn(FAKE, output.getvalue())
+        self.assertEqual(self.config.read_bytes(), before)
+        self.assertEqual(cfg.load_config()[:2], (FAKE, MODEL))
 
     def test_wizard_selection(self):
         with patch("sys.argv", ["configure_api.py"]), patch.object(sys.stdin,"isatty",return_value=True), patch.object(configure_api.getpass,"getpass",return_value=FAKE), patch("builtins.input",side_effect=["0","2","y"]):

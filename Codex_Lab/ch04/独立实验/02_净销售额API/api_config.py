@@ -1,5 +1,6 @@
 """Book labs: shared local API configuration. No API key in the project or config file."""
 import json
+import http.client
 import os
 import sys
 import tempfile
@@ -135,6 +136,44 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # Never forward the authorization header to a redirect target.
 
 
+class APIHTTPError(ConfigError):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def _explain_429(exc):
+    # Only use allowlisted structured codes, never raw error messages or headers.
+    try:
+        doc = json.loads(exc.read(65536))
+        error = doc.get("error", {}) if isinstance(doc, dict) else {}
+        code = error.get("code") if isinstance(error, dict) else None
+        kind = error.get("type") if isinstance(error, dict) else None
+    except (OSError, ValueError, http.client.HTTPException):
+        code = kind = None
+    billing = "https://platform.openai.com/settings/organization/billing/"
+    limits = "https://platform.openai.com/settings/organization/limits"
+    hints = {
+        "credit_balance_exhausted": "本次请求使用的API余额已用完。打开 " + billing + "，核对密钥所属组织、API余额及到期日；符合条件的ChatGPT Pro用户可先领取订阅附带的API额度。",
+        "insufficient_quota": "API额度或计费受到限制（不一定是余额为零）。打开 " + billing + " 核对密钥所属组织的余额、有效期及计费，再检查 " + limits + "；符合条件的Pro用户可先领取API额度。",
+        "organization_spend_limit_exceeded": "API组织已达到支出上限。请组织所有者核对组织并查看 " + limits + "，处理上限后再试。",
+        "project_spend_limit_exceeded": "API项目已达到支出上限。请项目管理员检查该项目的支出限制，处理后再试。",
+        "api_key_spend_limit_exceeded": "该API密钥已达到支出上限。请在 https://platform.openai.com/api-keys 检查密钥的限制，或等待额度重置。",
+        "organization_usage_limit_exceeded": "API组织已达到获准的使用额度。请查看 " + limits + "，由组织管理员申请提升或联系支持。",
+    }
+    if isinstance(code, str) and code in hints:
+        return "[" + code + "] " + hints[code]
+    if code in ("rate_limit_exceeded", "slow_down") or kind == "rate_limit_error":
+        delay = exc.headers.get("Retry-After", "") if exc.headers else ""
+        wait = "按服务返回的Retry-After等待" if delay else "稍等后再试"
+        if isinstance(delay, str) and delay.isascii() and delay.isdecimal() and len(delay) <= 8:
+            wait = "等待至少" + str(int(delay)) + "秒后再试"
+        return "请求频率或速率达到限制，不代表余额用完。" + wait + "，减少请求频率或并发；查看 " + limits + "。"
+    if kind == "insufficient_quota":
+        return "[insufficient_quota] " + hints["insufficient_quota"]
+    return "未能从服务返回的错误代码确定原因。先在 " + billing + " 核对密钥所属组织的API余额、有效期及计费，再查看 " + limits + "；若是速率限制，等待后降低请求频率。不要仅凭429判断需要充值。"
+
+
 def request_json(key, path, payload=None, timeout=120):
     url = API_BASE + path
     req = urllib.request.Request(url, data=None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -145,9 +184,13 @@ def request_json(key, path, payload=None, timeout=120):
             return json.load(f)
     except urllib.error.HTTPError as exc:
         hints = {400: "模型或请求不支持该功能", 401: "密钥无效或已撤销", 403: "检查项目及密钥权限",
-                 404: "模型不可用或无权限", 429: "检查额度、计费及请求频率"}
+                 404: "模型不可用或无权限"}
         # Never print raw API error bodies: they may include pieces of a credential.
-        raise ConfigError(f"API HTTP {exc.code}：{hints.get(exc.code, '请稍后重试或检查官方服务状态')}。") from None
+        try:
+            hint = _explain_429(exc) if exc.code == 429 else hints.get(exc.code, "请稍后重试或检查官方服务状态")
+        finally:
+            exc.close()
+        raise APIHTTPError(exc.code, f"API HTTP {exc.code}：{hint.rstrip('。')}。") from None
     except (OSError, ValueError):
         raise ConfigError("API连接或返回格式异常，请检查网络后重试。") from None
 

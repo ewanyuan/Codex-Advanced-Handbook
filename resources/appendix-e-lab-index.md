@@ -1,6 +1,6 @@
 # 附录E｜本书连续实战配套资源索引
 
-当前仓库在 [Codex_Lab](../Codex_Lab/README.md) 中保留 v1.3 连续实战参考程序，任务与书稿 V1.26 对应。请按[仓库首页](../README.md)的提示词让Codex获取资料，打开 Codex_Lab/my-project；所有教学数据为虚构。
+当前仓库在 [Codex_Lab](../Codex_Lab/README.md) 中保留 v1.3 连续实战参考程序，任务与书稿 V1.29.3 对应。请按[仓库首页](../README.md)的提示词让Codex获取资料，打开 Codex_Lab/my-project；所有教学数据为虚构。
 
 ## E.1 按章节选取实战材料
 
@@ -26,9 +26,9 @@
 
 每章的 README.md、PROMPT.md 和 checkpoint/ 分别对应任务说明、给 Codex 的任务材料和阶段参考成果；以实际目录为准。
 
-## E.3 运行参考程序
+## E.3 配置API并运行各章的参考程序
 
-在 Codex_Lab 目录，按总体说明启动，例如 python start.py --chapter 6。Windows也可双击 start.bat；macOS/Linux可用 python3。默认参考程序使用规则模拟，不等同于调用真实模型。
+符合条件的Pro会员先按[总体说明](../Codex_Lab/README.md#第4章api实验及第5至10章一次配置后续由codex启动)领取订阅附带的API额度（政策核对日：2026-12-26），在关联API组织中创建密钥。请按总体说明在本机运行 configure_api.py，选择并验证支持Responses API文本及函数工具调用的模型。配置成功后，可请Codex在 Codex_Lab 根目录运行 python start.py --chapter 6，默认真实API调用；macOS/Linux可用 python3，无法使用API时显式添加 --offline。遇到429按程序具体提示处理余额、支出上限或请求频率，不必一概充值。
 
 ## 补充实验与CLI
 

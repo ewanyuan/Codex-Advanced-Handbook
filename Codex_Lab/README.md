@@ -38,7 +38,7 @@ verification/ 保存可重复执行的离线验证脚本；发行包不包含作
 
 ## 第4章API实验及第5至10章：一次配置，后续由Codex启动
 
-1. 在 https://platform.openai.com/api-keys 登录API平台，确认当前项目可用额度及权限，创建API密钥并复制。ChatGPT登录不等于API授权，真实API可能计费。如果密钥已泄露，请撤销并重新创建。
+1. 在 https://platform.openai.com/settings/organization/billing/ 检查计划使用的API组织的额度及有效期。**截至2026年12月26日的政策**：符合条件且付费满7天的Pro订阅可领取相应的月度API额度，首次领取按本计费周期剩余时间折算。用与ChatGPT订阅相同的邮箱登录API平台，选择自己拥有的API组织，在Billing中找到 Monthly subscription benefit，关联订阅，确认组织后点击 Done。刷新并在 Billing → Credit grants 检查可用余额及有效期；已获有效额度时无需添加付款方式。也可从 https://chatgpt.com/settings/billing 发起关联。入口缺失时先核对订阅、邮箱和组织所有者权限。详情见 https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions 。确认后在 https://platform.openai.com/api-keys 选择关联组织下的项目，创建API密钥并复制。ChatGPT登录不等于API授权，真实API可能计费。如果密钥已泄露，请撤销并重新创建。
 2. 请本机Codex在 Codex_Lab 根目录检查 Python 3.10+，安装本机凭据管理依赖：
 
    ```text
@@ -55,6 +55,6 @@ verification/ 保存可重复执行的离线验证脚本；发行包不包含作
    按提示粘贴密钥、回车（不会回显），程序从API取得模型ID列表。参照 https://developers.openai.com/api/docs/models 选择支持Responses API文本与函数工具调用的模型编号，输入y确认两次实际调用（可能计费）。看到“配置成功”才关闭终端。密钥存入Windows凭据管理器、macOS钥匙串或Linux桌面Secret Service/KWallet；本机用户目录 .codex-handbook/api.json 只保存模型ID和凭据索引。Linux需可用、已解锁的桌面凭据服务；不支持时不会退回明文存储。
 4. 回到本机Codex，发送：“请在 Codex_Lab 根目录运行 python configure_api.py --status，确认已配置；再运行 python start.py --chapter 5，按B001、‘杯子坏了，周六要出门’完成咨询，展示工具调用与实际结果。” 如果使用虚拟环境，让Codex使用刚才配置时的Python绝对路径。状态检查不联网、不显示密钥；可在一个新终端或新Codex会话中验证，无须设置环境变量。注意系统凭据属于当前本机用户，不会自动传递给云端、其他用户或容器。
 5. 第4章真实API实验按独立实验README执行；C组程序化工具调用要求模型明确支持Programmatic Tool Calling，可在配置程序重新选择模型。第5至10章参考程序均自动读取配置；自己的项目使用随配套提供的 api_config.py（第5章提示词要求Codex复制），不读取或打印密钥。首次运行/切换模型时按需要执行 `python configure_api.py --check` 或 `python verification/verify_live.py 5`（真实API，可能计费）；其他章替换章号。检查业务答复，不只检查连接。
-6. 真实调用错误不自动降级。HTTP 401检查密钥有效性并重新配置，403/404检查模型权限，429检查API额度、计费及频率；更换密钥/模型时重新运行配置程序，验证通过才替换原配置。没有API条件时明确使用 --offline；无须安装keyring。既有高级用户在未建立本机配置时仍可使用完整的环境变量对 OPENAI_API_KEY 和 OPENAI_MODEL，不与凭据库混用。
+6. 真实调用错误不自动降级。HTTP 401检查密钥有效性并重新配置，403/404检查模型权限，429按错误代码区分余额耗尽、计费或额度限制、组织/项目/密钥支出上限及请求频率限制；余额/上限问题须处理后再试，频率问题按提示等待并降低频率，不要因任意429直接充值；配置验证遇到429即停止，处理原因后重新运行，原配置不变；更换密钥/模型时重新运行配置程序，验证通过才替换原配置。没有API条件时明确使用 --offline；无须安装keyring。既有高级用户在未建立本机配置时仍可使用完整的环境变量对 OPENAI_API_KEY 和 OPENAI_MODEL，不与凭据库混用。
 
 API密钥只由用户直接输入配置程序，绝不放进提示词、项目文件、Git、终端命令或网页。不要请求Codex输出或查看密钥。运行 `python verification/verify_all.py` 可检查离线流程；`python verification/test_api_config.py` 验证配置协议与跨进程调用，使用假凭据和本地测试服务，不是在线模型实测。
