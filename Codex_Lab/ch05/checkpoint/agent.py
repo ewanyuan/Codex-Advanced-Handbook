@@ -7,14 +7,12 @@ def schema(name,description,fields):
     return {"type":"function","name":name,"description":description,"strict":True,"parameters":{"type":"object","properties":{k:{"type":"string"} for k in fields},"required":fields,"additionalProperties":False}}
 
 def post(payload):
-    key=os.environ.get("OPENAI_API_KEY")
-    model=os.environ.get("OPENAI_MODEL")
-    if not key or not model:raise RuleError("真实模型模式需设置 OPENAI_API_KEY 和 OPENAI_MODEL")
-    req=urllib.request.Request("https://api.openai.com/v1/responses",data=json.dumps({"model":model,"store":False,"include":["reasoning.encrypted_content"],**payload}).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},method="POST")
+    from api_config import load_config, request_json, ConfigError
     try:
-        with urllib.request.urlopen(req,timeout=90) as r:return json.load(r)
-    except urllib.error.HTTPError as ex:raise RuleError(f"模型接口 HTTP {ex.code}，检查模型名称、权限与额度") from None
-    except (OSError,ValueError):raise RuleError("模型连接或返回格式异常；未执行任何业务写入") from None
+        key, model, _ = load_config()
+        return request_json(key, "/responses", {"model":model,"store":False,"include":["reasoning.encrypted_content"],**payload}, timeout=90)
+    except ConfigError as ex:
+        raise RuleError(str(ex)) from None
 
 def respond(service,order_id,message,live=False,transport=post):
     order=service.order(order_id)

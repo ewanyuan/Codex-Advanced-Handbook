@@ -14,7 +14,7 @@
 
 ## 建设命令行咨询
 
-在当前项目中保留readtools.py、fixtures.json及docs/policy.md，新增agent.py、service.py和start.py，实现命令行咨询智能体。通过Responses API实际调用模型，提供订单和配件只读查询工具，将实际查询结果交回模型，返回处理建议及工具调用记录。读取环境变量OPENAI_API_KEY、OPENAI_MODEL，不把密钥写入项目。默认使用真实AI；另提供明确标注的--offline规则模拟入口。只生成建议，不办理业务。测试A001、B001、C001及未确认的配件关系，启动程序并展示实际结果。 运行测试，并执行 python start.py --order B001 --message "杯子坏了周六出门" 展示实际输出。
+在当前项目中保留readtools.py、fixtures.json及docs/policy.md，新增agent.py、service.py和start.py，实现命令行咨询智能体。通过Responses API实际调用模型，提供订单和配件只读查询工具，将实际查询结果交回模型，返回处理建议及工具调用记录。使用同级配套目录 ../api_config.py（请复制到当前项目，若已有则核对兼容性），调用 load_config() 获取本机应用配置并通过 request_json() 调用API。不自行读取、显示或保存密钥。默认使用真实AI；另提供明确标注的--offline规则模拟入口。只生成建议，不办理业务。测试A001、B001、C001及未确认的配件关系，按附录E.3完成本机配置后，请运行测试，并执行 python start.py --order B001 --message "杯子坏了周六出门" 展示实际输出。
 
 ## 独立核查成果
 

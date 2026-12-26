@@ -128,7 +128,9 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--stage",type=int,choices=[8,9,10],default=8);p.add_argument("--app",choices=["customer","advisor"],default="customer");p.add_argument("--port",type=int,default=8765);p.add_argument("--db",type=Path);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True)
     args=p.parse_args()
     if args.app=="advisor" and args.stage!=10:p.error("商品咨询助手从第十章开始")
-    if args.live and not(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):p.error("先设置 OPENAI_API_KEY 和 OPENAI_MODEL")
+    if args.live:
+        from api_config import require_config
+        require_config()
     db=args.db or BASE/"data"/f"chapter{args.stage}.sqlite3"
     svc=Service(db,args.stage)
     srv=ThreadingHTTPServer(("127.0.0.1",args.port),Handler);srv.svc=svc;srv.app=args.app;srv.live=args.live;srv.csrf=secrets.token_urlsafe(24)

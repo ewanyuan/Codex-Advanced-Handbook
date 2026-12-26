@@ -2,8 +2,9 @@
 import os,sys,subprocess,json,tempfile
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent
-if not (os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):
-    raise SystemExit("缺少 API 配置，未发起在线调用；参见 Codex_Lab/README.md")
+sys.path.insert(0,str(R))
+from api_config import require_config
+require_config()
 if len(sys.argv)==1:
     for n in (5,6,7,8,9,10):
         subprocess.run([sys.executable,__file__,str(n)],check=True)

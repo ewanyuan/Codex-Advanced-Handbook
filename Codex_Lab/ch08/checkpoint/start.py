@@ -13,8 +13,8 @@ def main():
         except (ValueError,EOFError):raise SystemExit("请输入 8、9 或 10。")
         if n not in (8,9,10):raise SystemExit("章节号不正确。")
     if a.live:
-        import os
-        if not(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):raise SystemExit("请先在终端设置 OPENAI_API_KEY 和 OPENAI_MODEL。真实 API 可能计费。")
+        from api_config import require_config
+        require_config()
     apps=[("customer",a.port)]+([("advisor",a.port+1)] if n==10 else [])
     procs=[]
     try:

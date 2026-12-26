@@ -39,10 +39,9 @@ def valid(value):
         return sorted(r["department"] for r in rows)==EXPECTED and all(r==ROWS[r["department"]] for r in rows)
     except (KeyError,TypeError): return False
 def api(payload,key):
-    req=urllib.request.Request("https://api.openai.com/v1/responses",data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-    try:
-        with urllib.request.urlopen(req,timeout=120) as f:return json.load(f)
-    except urllib.error.HTTPError as e: raise RuntimeError(f"HTTP {e.code}: "+e.read(3000).decode(errors="replace")) from None
+    from api_config import request_json
+    return request_json(key,"/responses",payload)
+
 def run(group,model,send,folder,mode):
     folder.mkdir(parents=True,exist_ok=False)
     data=Data(); tools,prompt=config(group); inp=[{"role":"user","content":prompt}]
@@ -123,12 +122,12 @@ def fixture(group):
         return {"status":"completed","output":output}
     return send
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--live",action="store_true");p.add_argument("--group",choices=["A","B","C","all"],default="all");p.add_argument("--model",default=os.getenv("OPENAI_MODEL"));p.add_argument("--out",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--live",action="store_true");p.add_argument("--group",choices=["A","B","C","all"],default="all");p.add_argument("--model",default=None);p.add_argument("--out",type=Path);a=p.parse_args()
     if a.live:
-        key=os.getenv("OPENAI_API_KEY")
-        if not key and sys.stdin.isatty():key=getpass.getpass("输入OpenAI API密钥（不回显，不保存）：").strip()
-        if not a.model and sys.stdin.isatty():a.model=input("输入支持Programmatic Tool Calling的API模型ID：").strip()
-        if not key or not a.model:p.error("真实API需OPENAI_API_KEY及OPENAI_MODEL（模型须支持程序化工具调用）；可能计费。")
+        from api_config import load_config, ConfigError
+        try:key,model,_=load_config()
+        except ConfigError as e:p.error(str(e))
+        a.model=a.model or model
         print("真实API可能计费；同一模型、各组最多30次API请求/40次工具调用。",flush=True)
     root=a.out or BASE/"runs"/datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     root.mkdir(parents=True,exist_ok=False)

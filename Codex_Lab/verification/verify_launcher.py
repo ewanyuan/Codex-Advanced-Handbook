@@ -1,17 +1,21 @@
 from pathlib import Path
-import subprocess,sys,time,os,signal,json,shutil
+import subprocess,sys,time,os,signal,json,shutil,tempfile
 from urllib.request import urlopen
-r=Path(__file__).resolve().parent.parent
+source=Path(__file__).resolve().parent.parent
+# Run on an independent temporary copy; never delete the reader's database.
+tmp=tempfile.TemporaryDirectory()
+r=Path(tmp.name)/'Codex_Lab'
+shutil.copytree(source,r,ignore=shutil.ignore_patterns('__pycache__','*.pyc','data','runs'))
 res=[]
-for chapter in (6,8,9,10):
- p=subprocess.Popen([sys.executable,str(r/'start.py'),'--chapter',str(chapter),'--port','18820','--no-browser'],cwd=r,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,text=True)
+for chapter in (6,7,8,9,10):
+ p=subprocess.Popen([sys.executable,str(r/'start.py'),'--chapter',str(chapter),'--port','18820','--no-browser','--offline'],cwd=r,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True,text=True)
  try:
   for i in range(100):
    try:
     data=urlopen('http://127.0.0.1:18820',timeout=.3).read().decode();break
    except OSError:time.sleep(.05)
   else:raise RuntimeError('launcher not ready')
-  assert ('咨询原型' in data if chapter==6 else 'AI 售后客服' in data)
+  assert ('咨询原型' in data if chapter in (6,7) else 'AI 售后客服' in data)
   if chapter==10:
    for _ in range(100):
     try:
@@ -24,7 +28,5 @@ for chapter in (6,8,9,10):
   try:p.wait(timeout=8)
   except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGTERM);p.wait(timeout=5)
   print(chapter,res[-1] if res and res[-1]["chapter"]==chapter else "FAILED",flush=True)
-for i in (8,9,10):
- d=r/f'ch{i:02}/checkpoint/data'
- if d.exists():shutil.rmtree(d)
-(r/'verification/启动器验证.json').write_text(json.dumps(res,ensure_ascii=False,indent=2),encoding='utf-8')
+(source/'verification/启动器验证.json').write_text(json.dumps(res,ensure_ascii=False,indent=2),encoding='utf-8')
+tmp.cleanup()

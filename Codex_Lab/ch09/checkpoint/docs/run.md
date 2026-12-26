@@ -1,2 +1,2 @@
 # 原型运行
-在本目录运行 python start.py 或 macOS/Linux 的 python3 start.py。默认真实模型，先按 Codex_Lab/README.md 配置 OPENAI_API_KEY 和 OPENAI_MODEL；没有调用条件时显式加 --offline，仅测试离线流程。默认 localhost 8765；端口冲突使用 --port 8875。Ctrl+C停止。运行 python -m unittest -v test_readtools test_agent。只读咨询，不保存业务状态。
+在本目录运行 python start.py 或 macOS/Linux 的 python3 start.py。默认真实模型，先按 Codex_Lab/README.md 运行 configure_api.py 一次完成本机配置（同一用户、同一Python环境）；没有调用条件时显式加 --offline，仅测试离线流程。默认 localhost 8765；端口冲突使用 --port 8875。Ctrl+C停止。运行 python -m unittest -v test_readtools test_agent。只读咨询，不保存业务状态。

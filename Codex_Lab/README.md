@@ -1,14 +1,14 @@
-# Codex 进阶手册 全书连续实战配套 （V1.29书稿配套；v1.3参考程序）
+# Codex 进阶手册 全书连续实战配套 （V1.29.2书稿配套；v1.3参考程序）
 全套数据、商家、产品、业务规则均为虚构教学材料；不连接真实商户、订单、支付、物流。仅在 127.0.0.1 启动。不是生产级认证或公网服务。
 
 ## 用自己的项目持续建设
 先按仓库根目录 README 获取资料。ch01 为地图，ch02 开始在 Codex 中打开 my-project。每章在同一项目继续使用各章 PROMPT.md，必要资料由Codex按相对路径读取、归档，不让读者手动复制，不覆盖个人成果。各章 checkpoint 是作者制作并检查的完成状态，初学者可请Codex准备独立参考副本。
 
 ## 已完成的参考版本
-ch02–04 有原始表、整理参考结果、项目资料、只读查询工具与 MCP 示例；ch05 是可运行命令行咨询智能体；ch06–07 是只读网页原型；ch08–10 是共享源文件、阶段开关不同的三个完整参考快照，源代码包含后续分支以便对照，不代表第8章已启用第9、10章功能。各阶段数据库独立。Windows 双击 start.bat（修复了失效 py 启动器问题）；终端也可运行 python start.py --chapter 6，macOS/Linux 用 python3。关闭时 Ctrl+C。Python 3.10+，应用使用标准库，真实模型需API访问权限。
+ch02–04 有原始表、整理参考结果、项目资料、只读查询工具与 MCP 示例；ch05 是可运行命令行咨询智能体；ch06–07 是只读网页原型；ch08–10 是共享源文件、阶段开关不同的三个完整参考快照，源代码包含后续分支以便对照，不代表第8章已启用第9、10章功能。各阶段数据库独立。Windows 双击 start.bat（修复了失效 py 启动器问题）；终端也可运行 python start.py --chapter 6，macOS/Linux 用 python3。关闭时 Ctrl+C。Python 3.10+，离线应用使用标准库；真实模型需API访问权限及本机凭据管理依赖。
 
 ## 读者实际使用 Codex 与离线验证的区别
-第2、3、4、5、7章中标注 Codex 客户端的操作需有当前可用账号、工具、权限；实际模型输出、耗时、子智能体轨迹、Plan mode 记录可请Codex保存，读者核对。配套参考结果不是模型对照实验。第5至10章参考应用默认使用真实模型，按下方说明配置 OPENAI_API_KEY 与 OPENAI_MODEL。没有API条件时加 --offline，明确区分规则流程和模型调用。
+第2、3、4、5、7章中标注 Codex 客户端的操作需有当前可用账号、工具、权限；实际模型输出、耗时、子智能体轨迹、Plan mode 记录可请Codex保存，读者核对。配套参考结果不是模型对照实验。第5至10章参考应用默认使用真实模型，按下方说明完成一次本机API配置。没有API条件时加 --offline，明确区分规则流程和模型调用。
 
 ## 验证记录
 verification/ 保存可重复执行的离线验证脚本；发行包不包含作者的内部日志和历史图源。各章 readme、prompt、checkpoint 和正文路径对应；不要求读者一次安装所有环境。ch01 的原有PPT案例、ch04的建模案例等仍在书中，单独案例素材仅提供本次已有或重新制作的材料，未提供原作者私有文件。
@@ -36,26 +36,25 @@ verification/ 保存可重复执行的离线验证脚本；发行包不包含作
 
 [附录F：Codex CLI使用手册](../resources/appendix-f-cli-guide.md)。第3章的会话交接文件参考在 ch03/materials；第4章的[网页资料与界面操作](ch04/独立实验/07_网页资料与界面操作/README.md)含离线资料和本地网页。各章提示词与书稿对应，第2章比较模型和推理配置不再要求手工记录，第8章增加代码变更审阅步骤；阶段程序的模型调用及业务判断已更新，教学数据保持不变。
 
-## 第5至10章：连接真实模型
+## 第4章API实验及第5至10章：一次配置，后续由Codex启动
 
-在平台 API Keys 页面（https://platform.openai.com/api-keys）创建获准使用的 API 密钥；在终端按系统方式配置 OPENAI_API_KEY，并将 OPENAI_MODEL 设为你有权使用、支持 Responses API 工具调用的模型名。不要把密钥发给 Codex、写入项目文件或网页。ChatGPT 登录不等于 API 授权。API 可能计费。
+1. 在 https://platform.openai.com/api-keys 登录API平台，确认当前项目可用额度及权限，创建API密钥并复制。ChatGPT登录不等于API授权，真实API可能计费。如果密钥已泄露，请撤销并重新创建。
+2. 请本机Codex在 Codex_Lab 根目录检查 Python 3.10+，安装本机凭据管理依赖：
 
-Windows PowerShell（在运行项目的同一终端）：先用 Read-Host -AsSecureString 输入密钥，再设置进程环境变量；以下命令不会打印密钥。
+   ```text
+   python -m pip install -r requirements-api.txt
+   ```
 
-```powershell
-$secret = Read-Host "API key" -AsSecureString
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
-$env:OPENAI_MODEL = "填写有权限的模型名"
-```
+   Windows如果使用py启动器，把python换成py -3；macOS/Linux用python3。若系统Python不允许安装，请Codex创建本地虚拟环境，并确保配置程序、实验、参考项目和自己的应用都用同一个Python解释器。不要把虚拟环境上传GitHub。
+3. 仅此一步由读者亲自操作：在文件管理器进入 Codex_Lab，打开本机系统终端（Windows地址栏输入powershell并回车；macOS/Linux在终端cd到该目录）。运行：
 
-macOS/Linux：
+   ```text
+   python configure_api.py
+   ```
 
-```bash
-read -rs "OPENAI_API_KEY?API key: " # zsh
-export OPENAI_API_KEY
-export OPENAI_MODEL="填写有权限的模型名"
-```
+   按提示粘贴密钥、回车（不会回显），程序从API取得模型ID列表。参照 https://developers.openai.com/api/docs/models 选择支持Responses API文本与函数工具调用的模型编号，输入y确认两次实际调用（可能计费）。看到“配置成功”才关闭终端。密钥存入Windows凭据管理器、macOS钥匙串或Linux桌面Secret Service/KWallet；本机用户目录 .codex-handbook/api.json 只保存模型ID和凭据索引。Linux需可用、已解锁的桌面凭据服务；不支持时不会退回明文存储。
+4. 回到本机Codex，发送：“请在 Codex_Lab 根目录运行 python configure_api.py --status，确认已配置；再运行 python start.py --chapter 5，按B001、‘杯子坏了，周六要出门’完成咨询，展示工具调用与实际结果。” 如果使用虚拟环境，让Codex使用刚才配置时的Python绝对路径。状态检查不联网、不显示密钥；可在一个新终端或新Codex会话中验证，无须设置环境变量。注意系统凭据属于当前本机用户，不会自动传递给云端、其他用户或容器。
+5. 第4章真实API实验按独立实验README执行；C组程序化工具调用要求模型明确支持Programmatic Tool Calling，可在配置程序重新选择模型。第5至10章参考程序均自动读取配置；自己的项目使用随配套提供的 api_config.py（第5章提示词要求Codex复制），不读取或打印密钥。首次运行/切换模型时按需要执行 `python configure_api.py --check` 或 `python verification/verify_live.py 5`（真实API，可能计费）；其他章替换章号。检查业务答复，不只检查连接。
+6. 真实调用错误不自动降级。HTTP 401检查密钥有效性并重新配置，403/404检查模型权限，429检查API额度、计费及频率；更换密钥/模型时重新运行配置程序，验证通过才替换原配置。没有API条件时明确使用 --offline；无须安装keyring。既有高级用户在未建立本机配置时仍可使用完整的环境变量对 OPENAI_API_KEY 和 OPENAI_MODEL，不与凭据库混用。
 
-Bash 可用 `read -rs -p "API key: " OPENAI_API_KEY; export OPENAI_API_KEY`。配置后，在同一终端从 Codex_Lab 运行 `python start.py --chapter 5` 并输入订单和咨询；第6至10章相同方式启动。没有 API 条件时明确加 `--offline`，不把它称为模型实测。
-
-运行 `python verification/verify_all.py` 可检查不调用模型的流程回归；真实接口检验运行 `python verification/verify_live.py`，会发出少量 API 请求、可能计费。脚本不会发送密钥至前端或记录密钥，不替代读者人工核查答复。
+API密钥只由用户直接输入配置程序，绝不放进提示词、项目文件、Git、终端命令或网页。不要请求Codex输出或查看密钥。运行 `python verification/verify_all.py` 可检查离线流程；`python verification/test_api_config.py` 验证配置协议与跨进程调用，使用假凭据和本地测试服务，不是在线模型实测。

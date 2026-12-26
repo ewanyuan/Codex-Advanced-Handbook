@@ -24,16 +24,17 @@ def main():
             actual.append({'request':{'name':name,'arguments':args},'response':r})
         assert [x['response'].get('net_cents') for x in actual[:3]]==[9000,9000,-500] and 'error' in actual[3]['response']
         print(json.dumps({'mode':'离线执行层验证，非模型调用','actual':actual},ensure_ascii=False,indent=2));return
-    key=os.environ.get('OPENAI_API_KEY');model=os.environ.get('OPENAI_MODEL')
-    if not key or not model:raise SystemExit('请先在本地设置 OPENAI_API_KEY 和 OPENAI_MODEL；真实 API 可能计费')
+    from api_config import load_config, request_json, ConfigError
+    try:key,model,_=load_config()
+    except ConfigError as e:raise SystemExit(str(e)) from None
     logs=[]
     for rep in range(a.repeat):
         for task in tasks:
             inp=[{'role':'user','content':task['prompt']}];events=[]
             for turn in range(5):
-                payload={'model':model,'input':inp,'tools':[tool]}
-                req=urllib.request.Request('https://api.openai.com/v1/responses',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
-                with urllib.request.urlopen(req,timeout=120) as f:res=json.load(f)
+                payload={'model':model,'input':inp,'tools':[tool],'store':False,'include':['reasoning.encrypted_content']}
+                try:res=request_json(key,"/responses",payload)
+                except ConfigError as e:raise SystemExit(str(e)) from None
                 events.append(res);items=res.get('output',[]);inp.extend(items);calls=[x for x in items if x.get('type')=='function_call']
                 if not calls:break
                 for q in calls:
