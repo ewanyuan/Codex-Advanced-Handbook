@@ -1,6 +1,15 @@
-# 工具
-基于 fixtures.json 建立 readtools.py，提供 query_order(order_id)、query_compat(product,batch,part) 并允许命令行查询订单。查无记录明确返回未知或不存在，不写数据。
-# MCP
-将查询开放为本机STDIO MCP。先验证 initialize、tools/list 和 tools/call，确认stdout只输出协议。实际使用Codex时，选择可信本地目录和对应解释器，配置路径为自己的 mcp_server.py 绝对路径，再调用服务；验证访问的确是自己的文件。没有启用MCP时可继续直接命令行。
-# Skill
-提炼售后核查方法为 .agents/skills/after-sales-review/SKILL.md。使用客户端技能入口或CLI中的 $after-sales-review，检查三笔订单。保留实际工具轨迹。
+# 第4章｜发给 Codex 的提示词
+
+在 Codex_Lab/my-project 中使用这些任务。文件准备、运行及记录由Codex协助完成，保留读者的已有成果。模型选择、需要授权的操作及业务判断由读者确认。
+
+## 建设查询程序
+
+请根据fixtures.json建立只读查询程序readtools.py。输入订单编号，返回相应的订单记录；没有该编号时明确返回订单不存在。另提供按照商品型号、批次与配件型号查询兼容关系的函数。只读取当前资料，不修改任何记录。写出测试并实际运行。 完成后执行下面的查询，展示实际输出。 执行 python readtools.py B001 并展示真实结果。
+
+## 接入MCP
+
+请检查当前项目中的mcp_server.py和实际可运行的Python解释器（如尚无服务文件，参照 ../ch04/checkpoint/mcp_server.py 建设）。将它配置为名为shop-readonly的本机STDIO MCP，先执行协议初始化、tools/list与tools/call测试，不影响已有连接。需要我确认权限或重新开启会话时，请告知具体操作。
+
+## 建设售后Skill
+
+请将售后咨询的核查过程提炼为after-sales-review Skill。先查询订单事实，再核对现行售后规定和顾客真正的需求；对于资格未核实的订单，明确还需核实哪些事项；换货必须说明人工批准条件。只提出建议，不办理业务。请保存SKILL.md，并使用A001、B001和C001逐项检查。

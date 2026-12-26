@@ -14,12 +14,11 @@
 | 查名词、官方文档、延伸阅读和配套文件 | [resources](resources/README.md) |
 | 查书稿勘误及配套更新 | [ERRATA.md](ERRATA.md) · [CHANGELOG.md](CHANGELOG.md) |
 
-点击 GitHub 页面上的 **Code → Download ZIP** 下载后解压。若采用 Git，可以运行：
+在Codex中打开准备存放学习资料的本地目录。没有使用过GitHub，也可以把这段话发给Codex：
 
-    git clone https://github.com/ewanyuan/Codex-Advanced-Handbook.git
-    cd Codex-Advanced-Handbook/Codex_Lab
+> 请从 https://github.com/ewanyuan/Codex-Advanced-Handbook 获取本书配套资料，保存到当前目录下的 Codex-Advanced-Handbook 文件夹。优先使用Git克隆；如果本机没有Git，可下载仓库ZIP并解压。保留原有文件，不覆盖已有的学习成果。检查 Codex_Lab/my-project 和 Codex_Lab/ch02/materials 是否存在，告诉我 my-project 的完整路径。
 
-进入 Codex_Lab 阅读总体说明，然后按所在章节选择任务。现有连续实战包为 v1.3，保留原始目录与文件（其中的 V1.25 字样为配套生成时的历史版本标记；本次资源索引以当前有效书稿 V1.24 为准）。
+获取后打开 `Codex_Lab/my-project` 作为工作目录。Codex无法联网时，可以在仓库页面选择 **Code → Download ZIP** 后解压，或通过Git自行克隆。各章在同一 my-project 中接续，章节资料可以通过 `../chNN/materials/` 与 `../chNN/checkpoint/` 读取。读者负责模型选择、环境授权及业务验收；文件准备、备份、测试和程序启动交给Codex。各章 [提示词及配套实验](Codex_Lab/README.md) 与书稿 V1.26 相对应，原有 v1.3 阶段参考程序及教学数据不变。
 
 所有连续实验的业务数据均为虚构教学数据。默认参考程序采用规则模拟；读者自行运行的真实模型结果受账号、环境及模型配置影响。
 

@@ -2,11 +2,11 @@
     用查询工具、MCP和Skill扩展工作能力。
 
     ## 先使用自己的项目
-    把本章新增材料按正文放入 my-project；在 Codex 打开自己的工程，使用 PROMPT.md 对照本章操作。不要覆盖自己已经完成的成果。完成后独立验收并备份。
+    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
 
     ## 参考检查点
     可运行 readtools.py、MCP服务及技能。
-    进入 checkpoint：python readtools.py B001；python -m unittest -v test_readtools。MCP宿主实际接入需读者设置。
+    进入 checkpoint：python readtools.py B001；python -m unittest -v test_readtools。请Codex协助完成MCP配置；若客户端必须由读者确认权限或重启，再按提示操作。
     checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
 
 ## 独立实验（与连续售后案例互不覆盖）

@@ -1,6 +1,6 @@
 # 附录E｜本书连续实战配套资源索引
 
-当前仓库在 [Codex_Lab](../Codex_Lab/README.md) 中完整保留 v1.3 连续实战配套。下载仓库 ZIP 后解压，进入 Codex_Lab 目录；所有教学数据为虚构。
+当前仓库在 [Codex_Lab](../Codex_Lab/README.md) 中保留 v1.3 连续实战参考程序，任务与书稿 V1.26 对应。请按[仓库首页](../README.md)的提示词让Codex获取资料，打开 Codex_Lab/my-project；所有教学数据为虚构。
 
 ## E.1 按章节选取实战材料
 
