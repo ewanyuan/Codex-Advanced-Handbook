@@ -4,31 +4,54 @@ Codex CLI让我们直接在终端中启动项目会话，也能由程序以非�
 
 ## F.1　安装与更新
 
-如果已安装Codex CLI，先在终端执行以下命令。能显示版本号，就不必重复安装。
+先打开系统终端（Windows可在开始菜单搜索PowerShell；macOS/Linux打开终端），运行以下命令。能显示版本号直接进入F.2。
 
 ```text
 codex --version
 ```
 
-尚未安装时，可使用官方CLI安装方式。以npm为例，先安装受支持的Node.js长期支持版本（从nodejs.org获取），重新打开终端，依次运行：
+如果没有安装，先从nodejs.org安装受支持的Node.js长期支持版本，重新打开终端。分别运行：
 
 ```text
 node --version
 npm --version
+```
+
+两条均能显示版本号后，运行：
+
+```text
 npm install -g @openai/codex
+```
+
+完成后运行：
+
+```text
 codex --version
 ```
 
-安装成功后应显示codex-cli及版本号。如果以后需要升级，运行npm install -g @openai/codex@latest，再检查版本。官方CLI安装说明也提供其他方式。[F-1]
+显示版本号即可。找不到命令或PowerShell限制脚本执行，参见F.8。不必重复安装。以后升级时运行：
+
+```text
+npm install -g @openai/codex@latest
+```
+
+官方CLI安装说明也提供其他方式。[F-1]
 
 ## F.2　登录与检查账号状态
 
+先运行：
+
 ```text
 codex login
+```
+
+在浏览器完成官方登录，再回到原终端运行：
+
+```text
 codex login status
 ```
 
-第一条命令通常打开浏览器完成登录，第二条用于确认登录状态。可使用得到授权的ChatGPT账号；选择API密钥方式的读者则应按官方说明配置密钥与计费，不要把密钥放到提示词或项目文件中。
+可使用得到授权的ChatGPT账号；选择API密钥方式的读者则应按官方说明配置密钥与计费，不要把密钥放到提示词或项目文件中。
 
 如果本机浏览器回调无法使用，且账号或组织已启用设备码认证，可尝试：
 
@@ -36,27 +59,41 @@ codex login status
 codex login --device-auth
 ```
 
-按终端给出的官方地址和设备码完成认证，再运行codex login status。设备码仅自行使用。若出现Windows套接字访问错误10013，参见F.8；不要为了登录而关闭系统安全防护。[F-2]
+按终端给出的官方地址和设备码完成认证，再运行：
+
+```text
+codex login status
+```
+
+设备码仅自行使用。若出现Windows套接字访问错误10013，参见F.8；不要为了登录而关闭系统安全防护。[F-2]
 
 ## F.3　打开项目并进行第一次操作
 
-Windows中，在资源管理器打开已经下载的Codex_Lab/my-project，在地址栏输入powershell并回车。先确认工作目录及CLI是否可用：
+Windows：在资源管理器打开已下载的Codex_Lab/my-project，在地址栏输入powershell并回车。分别执行下列命令：
 
 ```text
 Get-Location
 Get-Command codex
-codex --sandbox workspace-write --ask-for-approval on-request
 ```
 
-macOS或Linux中，可打开终端，输入cd和一个空格，再将my-project文件夹拖入终端或输入其实际路径，回车后执行：
+macOS/Linux：打开终端，输入cd和一个空格，再将my-project文件夹拖入终端或输入实际路径，回车后分别运行：
 
 ```text
 pwd
 command -v codex
+```
+
+只有确认路径是my-project且CLI可用才启动：
+
+```text
 codex --sandbox workspace-write --ask-for-approval on-request
 ```
 
-窗口出现交互输入区后，输入下面的任务：
+若本版本参数不同，以本机codex --help核对；也可按默认授权方式运行codex，只授予项目需要的权限。
+
+出现交互输入区后发送：
+
+> **发给 Codex 的提示词**
 
 > 请只读取当前项目中的README.md（如不存在，列出当前目录的文件），告诉我项目的用途和你实际读取的文件。不要修改文件。
 
@@ -122,13 +159,25 @@ codex mcp --help
 
 ## F.7　由程序非交互调用Codex
 
-在独立测试目录打开终端，先通过已有的CLI会话确认登录和读文件能力，然后退出交互会话。以下命令只申请读取当前目录，并将事件流与最终答复分别保存为两份文件：
+为了验证程序能否直接启动Codex并取得结果，先请Codex从my-project准备只含教学说明的独立测试副本，避免覆盖已有日志。在该测试目录打开系统终端，先通过CLI会话确认登录和读文件能力，然后输入/exit退出交互会话。
 
 ```text
 codex exec --sandbox read-only --skip-git-repo-check --json --output-last-message result.md "只列出当前目录中的文件，不修改文件。" > events.jsonl
 ```
 
-正常结束后应看到result.md和events.jsonl。前者是最后的答复，后者为JSON Lines事件流，可检查回合、工具及错误事件。Windows PowerShell中输入$LASTEXITCODE，macOS/Linux中输入echo $?，检查是否成功退出。仅有输出文件并不代表任务成功，应同时核对退出状态、事件以及答复。
+命令结束后，先不要执行其他命令。Windows PowerShell中执行：
+
+```text
+$LASTEXITCODE
+```
+
+macOS/Linux中执行：
+
+```text
+echo $?
+```
+
+输出0表示命令正常退出，其他数值表示失败；再到当前项目目录打开result.md和events.jsonl。前者是最后的答复，后者是JSON Lines事件流，可检查回合、工具及错误事件。仅有输出文件并不代表任务成功，应同时核对退出状态、事件以及答复。 如果退出码不为0、有错误事件或没有有效答复，按F.8排查。
 
 ```text
 codex exec --help
@@ -157,7 +206,25 @@ netstat -ano | findstr :1455
 netsh interface ipv4 show excludedportrange protocol=tcp
 ```
 
-第一条用于查看当前连接或监听，第二条列出系统保留范围。没有监听记录不代表端口一定可用。如果1455被系统保留，不要随意删除保留端口或停用网络系统服务。
+第一条用于查看当前连接或监听，第二条列出系统保留范围。没有监听记录不代表端口一定可用。如果1455被系统保留，不要随意删除保留端口或停用网络系统服务。 若账号已启用设备码登录，回到F.2尝试；否则将诊断结果交管理员。
+
+**登录正常但调用失败**
+
+重新运行codex login status；若已登录，读取本次events.jsonl中实际错误，与4.5.2项目检查排障提示词配合。
+
+**MCP未加载**
+
+按4.3.4区分已登记、当前会话已加载及真实调用三个阶段，核对程序和实际路径。
+
+**本机找不到codex**
+
+先在系统终端执行codex --version，确认不在Codex交互区。按F.3对应系统的命令检查路径。若已安装仍找不到，可在正常工作的桌面Codex中发送：
+
+> **发给 Codex 的提示词**
+
+> 请检查本机Codex CLI安装及PATH，提供具体修复步骤，先不修改系统安全设置。
+
+若桌面Codex也不工作，在系统终端完成能操作的只读检查，将错误文字（隐去密钥及身份信息）交技术支持。
 
 查阅官方说明时，可在learn.chatgpt.com的Codex文档中搜索CLI、Authentication、CLI reference、Slash commands、Configuration等标题。本附录的电子版和配套入口位于GitHub仓库resources/appendix-f-cli-guide.md。
 
