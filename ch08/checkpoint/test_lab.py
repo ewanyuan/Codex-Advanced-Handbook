@@ -1,0 +1,54 @@
+"""可重复的离线验收；不会访问外网或真实业务系统。"""
+import tempfile,unittest,threading,json
+from pathlib import Path
+from service import Service,RuleError,SimulatedTimeout
+from agent import respond,advise
+
+class LabTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
+    def tearDown(self):self.tmp.cleanup()
+    def svc(self,n):return Service(self.root/f"ch{n}.db",n)
+    def test_01_confirmation_before_write(self):
+        s=self.svc(8);r=respond(s,"A001","杯盖破了，可以补寄吗")
+        self.assertEqual(r["proposal"],"补寄");self.assertEqual(len(s.query("SELECT * FROM records")),0)
+        cid=s.create_case("A001",r["proposal"]);self.assertEqual(s.case(cid)["state"],"待寄出")
+        self.assertEqual(len(s.query("SELECT * FROM records")),1)
+        self.assertEqual(s.create_case("A001","补寄"),cid)
+        self.assertEqual(len(s.query("SELECT * FROM records")),1)
+    def test_02_approval_and_reservation(self):
+        s=self.svc(8);cid=s.create_case("B001","换货")
+        self.assertEqual(s.case(cid)["state"],"待审批");self.assertFalse(s.query("SELECT * FROM records"))
+        with self.assertRaises(RuleError):s.transition(cid,"reserve")
+        s.transition(cid,"approve");self.assertEqual(s.case(cid)["state"],"待预留")
+        self.assertEqual(len(s.query("SELECT * FROM records")),1)
+        s.transition(cid,"reserve");self.assertEqual(s.case(cid)["state"],"已预留")
+        with self.assertRaises(RuleError):s.transition(cid,"close")
+        s.transition(cid,"exchange");s.transition(cid,"close");self.assertEqual(s.case(cid)["state"],"已办结")
+    def test_03_unverified_order_blocked(self):
+        s=self.svc(8);self.assertEqual(respond(s,"C001","杯盖破了想补寄")["proposal"],"")
+        with self.assertRaises(RuleError):s.create_case("C001","补寄")
+    def test_04_delivery_and_close(self):
+        s=self.svc(8);cid=s.create_case("A001","补寄")
+        with self.assertRaises(RuleError):s.transition(cid,"close")
+        s.transition(cid,"ship");s.transition(cid,"deliver");s.transition(cid,"close")
+        self.assertEqual(s.case(cid)["state"],"已办结")
+    def test_05_reject_exchange(self):
+        s=self.svc(8);cid=s.create_case("B001","换货");s.transition(cid,"reject")
+        self.assertFalse(s.query("SELECT * FROM records"))
+        with self.assertRaises(RuleError):s.transition(cid,"approve")
+    def test_06_baseline_duplicate(self):
+        s=self.svc(8);r=s.experiment("after");self.assertEqual((r["first_records"],r["final_records"]),(1,2))
+    def test_16_model_protocol_mock(self):
+        s=self.svc(8);requests=[]
+        responses=iter([
+          {"output":[{"type":"function_call","name":"query_order","call_id":"a","arguments":"{}"}]},
+          {"output":[{"type":"function_call","name":"propose_action","call_id":"b","arguments":json.dumps({"kind":"补寄"})}]},
+          {"output":[{"type":"message","content":[{"type":"output_text","text":"需要顾客确认"}]}]}
+        ])
+        def mock(payload):requests.append(json.loads(json.dumps(payload)));return next(responses)
+        r=respond(s,"A001","补寄",True,mock)
+        self.assertEqual(r["proposal"],"补寄");self.assertEqual(r["trace"],["query_order","propose_action"])
+        self.assertFalse(s.query("SELECT * FROM records"))
+        self.assertTrue(any(x.get("type")=="function_call_output" and x["call_id"]=="a" for x in requests[1]["input"]))
+if __name__=="__main__":unittest.main(verbosity=2)

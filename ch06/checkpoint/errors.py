@@ -1,0 +1,1 @@
+class RuleError(Exception): pass

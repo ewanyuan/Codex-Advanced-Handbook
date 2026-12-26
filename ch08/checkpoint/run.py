@@ -1,0 +1,139 @@
+"""本地教学 Web 应用，只监听回环地址。Python 3.10+，无需第三方包。"""
+import argparse,html,json,secrets,sys,os
+from pathlib import Path
+from urllib.parse import urlparse,parse_qs
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from service import Service,RuleError,ORDERS,FIXTURES
+from agent import respond,advise
+
+BASE=Path(__file__).resolve().parent
+E=lambda x:html.escape(str(x),quote=True)
+CSS="""*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Microsoft YaHei','Noto Sans CJK SC',sans-serif;background:#f1f5f9;color:#172336;line-height:1.6;font-size:15px}header{background:#16283e;color:white;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:14px}header strong{font-size:22px;font-weight:650}header small{color:#c5d7e9}nav{background:white;border-bottom:1px solid #d8e1e9;padding:10px 28px;display:flex;gap:16px;flex-wrap:wrap}nav a{color:#235371;text-decoration:none;padding:8px 12px;border-radius:6px}nav a.current{color:white;background:#145d65}main{max-width:1160px;margin:22px auto;padding:0 20px}h1{font-size:25px;margin:0 0 9px}h2{font-size:19px;margin:0 0 12px}p{margin:7px 0 15px}section{background:white;border:1px solid #d8e1e9;border-radius:10px;padding:22px;margin:15px 0;overflow:auto}label{display:block;color:#334155;font-weight:600;margin:8px 0 4px}input,select,textarea{font:inherit;width:100%;border:1px solid #aebfca;border-radius:6px;padding:9px;background:white}textarea{min-height:76px;resize:vertical}button{font:inherit;border:0;border-radius:6px;background:#145d65;color:white;padding:9px 15px;cursor:pointer;font-weight:600;margin:5px 4px 5px 0}button.secondary{background:#e3edf0;color:#164451}button.warn{background:#9d3434}.row{display:flex;gap:20px;flex-wrap:wrap}.row>div{flex:1;min-width:180px}.inline{display:inline}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #dce5ed;padding:10px;vertical-align:top}th{background:#eaf0f5;color:#334155}td{overflow-wrap:anywhere}.notice{background:#e2f1ef;border-left:4px solid #14716e;padding:12px 16px;border-radius:4px}.error{background:#feeaea;border-color:#b63f3f}.tag{background:#e2f1ef;color:#145d65;font-size:13px;border-radius:12px;padding:2px 8px}.muted{font-size:13px;color:#52657a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.metric{background:#f0f5f8;border-radius:8px;padding:14px}.metric b{display:block;font-size:27px;color:#145d65}pre{white-space:pre-wrap}footer{max-width:1160px;margin:12px auto;padding:0 20px;color:#52657a;font-size:13px}a{color:#145d65}"""
+def table(headers,rows):
+    if not rows:return '<p class="muted">暂无记录</p>'
+    return '<table><thead><tr>'+''.join(f'<th>{E(h)}</th>' for h in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join(f'<td>{v}</td>' for v in row)+'</tr>' for row in rows)+'</tbody></table>'
+def field(name,value):return f'<input type="hidden" name="{E(name)}" value="{E(value)}">'
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,format,*args):print("%s - %s"%(self.address_string(),format%args),flush=True)
+    def form(self,action,body,cls=""):
+        return f'<form class="{cls}" method="post" action="/{action}">{field("csrf",self.server.csrf)}{body}</form>'
+    def btn(self,action,label,values={},cls="secondary"):
+        return self.form(action,''.join(field(k,v) for k,v in values.items())+f'<button class="{cls}">{E(label)}</button>',"inline")
+    def send(self,text,page="/",status=200):
+        s=self.server;nav=[("/","顾客咨询"),("/admin","经营者后台"),("/logistics","模拟业务后台"),("/records","业务记录")]
+        if s.svc.stage>=9:nav+=[("/experiment","故障实验"),("/monitor","运行管理")]
+        elif s.svc.stage==8:nav+=[("/experiment","故障实验（基线）")]
+        if s.svc.stage>=10:nav+=[("/knowledge","知识管理")]
+        if s.app=="advisor":nav=[("/","商品选购")]
+        navhtml=''.join(f'<a class="{"current" if page==p else ""}" href="{p}">{label}</a>' for p,label in nav)
+        label="商品咨询助手" if s.app=="advisor" else "AI 售后客服"
+        mode="真实模型（API，可能计费）" if s.live else "规则模拟（不调用模型）"
+        payload=f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{label}</title><style>{CSS}</style><header><strong>{label}</strong><small>第{s.svc.stage}章检查点 · {mode}</small></header><nav>{navhtml}</nav><main>{text}</main><footer>教学模拟环境 · 所有订单、商品、库存及业务记录均为虚构数据 · 仅限本机使用</footer></html>'.encode()
+        self.send_response(status);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(payload)));self.end_headers();self.wfile.write(payload)
+    def compat_form(self,advisor=False):
+        path="compat"
+        return self.form(path,'<div class="row"><div><label>水杯型号</label><input name="product" value="C500" required></div><div><label>生产批次</label><select name="batch"><option>A</option><option>B</option><option value="">尚不清楚</option></select></div><div><label>杯盖型号</label><select name="part"><option>G1</option><option>G2</option></select></div></div><button>查询兼容性</button>')
+    def home(self,result="",order="A001"):
+        s=self.server;svc=s.svc
+        if s.app=="advisor":
+            self.send('<h1>商品选购与配件咨询</h1><section><h2>配件选购建议</h2>'+self.form("advise",'<div class="row"><div><label>水杯型号</label><input name="product" value="C500" required></div><div><label>生产批次</label><select name="batch"><option>A</option><option>B</option><option value="">尚不清楚</option></select></div></div><label>顾客诉求</label><textarea name="message" required placeholder="例如：我想给家里的水杯配个新杯盖"></textarea><button>咨询商品助手</button>')+result+'</section><section><h2>检查杯盖是否适配</h2>'+self.compat_form(True)+'</section><section><h2>当前模拟商品</h2>'+table(["型号","名称","价格（元）","库存"],[[E(p[k]) for k in ("id","name","price","stock")] for p in FIXTURES["products"]])+'</section>')
+            return
+        opts=''.join(f'<option value="{k}" {"selected" if k==order else ""}>{E(k)} · {E(v["note"])}</option>' for k,v in ORDERS.items() if k!="L001")
+        body='<h1>顾客咨询</h1><p>选择模拟订单，描述问题；只有在你明确确认建议后，程序才会创建业务申请。</p><section>'+self.form("chat",f'<label>模拟订单</label><select name="order">{opts}</select><label>顾客诉求</label><textarea name="message" required placeholder="例如：杯盖破了，可以补寄一个吗？"></textarea><button>向客服咨询</button>')+result+'</section>'
+        if svc.stage>=10:body+='<section><h2>配件兼容性查询</h2>'+self.compat_form()+'</section>'
+        self.send(body)
+    def admin(self,notice=""):
+        svc=self.server.svc;rows=svc.query("SELECT * FROM cases ORDER BY rowid DESC")
+        data=[]
+        for r in rows:
+            vals={"cid":r["id"]};act=""
+            if r["state"]=="待审批":act=self.btn("admin-action","批准换货",{**vals,"action":"approve"})+self.btn("admin-action","拒绝",{**vals,"action":"reject"})
+            if r["state"]=="待顾客确认":act=self.btn("admin-action","核实顾客问题已解决",{**vals,"action":"close"})
+            data.append([E(r[k]) for k in ("id","order_id","kind","state")]+[act or "—"])
+        self.send('<h1>经营者后台</h1>'+notice+'<section><h2>售后申请</h2>'+table(["申请编号","订单","业务","当前状态","操作"],data)+'</section>',"/admin")
+    def logistics(self,notice=""):
+        rows=self.server.svc.query("SELECT * FROM cases ORDER BY rowid DESC");data=[]
+        for r in rows:
+            a={"待寄出":("ship","登记寄出"),"待送达":("deliver","登记送达"),"待预留":("reserve","登记预留"),"已预留":("exchange","登记实际换货")}.get(r["state"])
+            data.append([E(r[k]) for k in ("order_id","kind","state")]+[self.btn("logistics-action",a[1],{"cid":r["id"],"action":a[0]}) if a else "—"])
+        self.send('<h1>模拟业务后台</h1>'+notice+'<p>仓库和门店的实际办理结果由此处独立登记，不由模型自行生成。</p><section>'+table(["订单","业务","当前状态","操作"],data)+'</section>',"/logistics")
+    def records(self):
+        rows=self.server.svc.query("SELECT * FROM records ORDER BY id DESC")
+        logs=self.server.svc.query("SELECT * FROM events ORDER BY id DESC LIMIT 50")
+        self.send('<h1>实际业务记录</h1><section><h2>受理记录</h2>'+table(["记录号","请求编号","订单","业务"],[[E(r[k]) for k in ("id","request_id","order_id","kind")] for r in rows])+'</section><section><h2>执行日志</h2>'+table(["时间（UTC）","事件","详情"],[[E(r[k]) for k in ("created","kind","detail")] for r in logs])+'</section>',"/records")
+    def experiment_page(self,out=None):
+        stage=self.server.svc.stage
+        result=""
+        if out:
+            result='<section><h2>本次实际运行结果</h2><p>'+E(out["request_id"])+' · '+E(out["observation"])+'</p><div class="grid"><div class="metric">首次执行后的受理记录<b>'+str(out["first_records"])+'</b></div><div class="metric">重试后的受理记录<b>'+str(out["final_records"])+'</b></div></div><p>记录编号：'+E(", ".join(map(str,out["record_ids"])))+'</p><a href="/records">查看实际受理记录与日志</a></section>'
+        self.send('<h1>故障实验</h1><p>使用专用模拟订单 L001。每次实验创建新的请求编号；首次未取得结果时，再用相同编号重试。</p><section><h2>'+("第八章基线：尚未实现请求编号去重" if stage==8 else "第九章改进：相同请求编号只受理一次")+'</h2>'+self.form("experiment",'<label>模拟故障</label><select name="fault"><option value="after">实际受理成功，但响应丢失</option><option value="before">请求未到达业务系统</option><option value="none">正常受理</option></select><button>运行实验</button>')+'</section>'+result,"/experiment")
+    def monitor(self,notice=""):
+        svc=self.server.svc;rows=svc.query("SELECT * FROM cases ORDER BY rowid DESC");overdue=svc.overdue()
+        self.send('<h1>运行管理</h1>'+notice+'<section><div class="grid"><div class="metric">售后申请<b>'+str(len(rows))+'</b></div><div class="metric">待跟进超时<b>'+str(len(overdue))+'</b></div></div><p>待跟进是程序根据保存的状态和检查时间计算的，不要求模型持续运行。</p>'+self.btn("scan","运行一次待办检查",{})+'</section><section><h2>检查时间演示</h2>'+table(["订单","当前状态","模拟到达检查时间"],[[E(r["order_id"]),E(r["state"]),self.btn("due","将检查时间设为已到达",{"cid":r["id"]})] for r in rows])+'</section><section><h2>需跟进事项</h2>'+table(["编号","订单","状态"],[[E(r[k]) for k in ("id","order_id","state")] for r in overdue])+'</section>',"/monitor")
+    def knowledge(self,notice=""):
+        svc=self.server.svc;rows=svc.query("SELECT * FROM knowledge ORDER BY product,batch,part")
+        self.send('<h1>共享知识管理</h1>'+notice+'<section><h2>正式教学知识记录</h2>'+table(["型号","批次","配件","结论","依据","记录版本"],[[E(r[k]) for k in ("product","batch","part","result","evidence","version")] for r in rows])+'</section><section><h2>发布经过模拟审核的新知识</h2><p>教学配件确认单 K04：C500 B 批次可以使用 G1 杯盖。点击发布后，两个项目都读取同一份正式记录。真实工作须由业务专家提供依据并审批。</p>'+self.btn("publish","发布教学确认单 K04",{},"")+'</section>',"/knowledge")
+    def do_GET(self):
+        path=urlparse(self.path).path;s=self.server
+        if path=="/":return self.home()
+        if s.app=="advisor":return self.send("商品咨询助手不提供售后操作。",status=404)
+        pages={"/admin":self.admin,"/logistics":self.logistics,"/records":self.records,"/experiment":self.experiment_page}
+        if s.svc.stage>=9:pages["/monitor"]=self.monitor
+        if s.svc.stage>=10:pages["/knowledge"]=self.knowledge
+        if path in pages:return pages[path]()
+        self.send("<h1>页面不存在</h1>",status=404)
+    def do_POST(self):
+        s=self.server;path=urlparse(self.path).path
+        try:
+            if int(self.headers.get("Content-Length","0"))>20000:raise RuleError("输入过长")
+            fields=parse_qs(self.rfile.read(int(self.headers.get("Content-Length","0"))).decode(),keep_blank_values=True);val=lambda k:fields.get(k,[""])[0]
+            if val("csrf")!=s.csrf:raise RuleError("页面已失效，请刷新")
+            if s.app=="advisor" and path not in ("/compat","/advise"):raise RuleError("咨询助手无售后办理权限")
+            if path=="/advise" and s.app=="advisor":
+                msg=val("message")
+                if not msg.strip() or len(msg)>2000:raise RuleError("请输入不超过2000字的模拟诉求")
+                r=advise(s.svc,val("product"),val("batch"),msg,s.live)
+                body='<div class="notice"><b>商品助手答复</b><p>'+E(r["text"])+'</p><span class="muted">工具轨迹：'+E(" → ".join(r["trace"]) or "无")+'</span></div>'+table(["配件","结论","依据"],[[E(x[k]) for k in ("part","result","evidence")] for x in r["evidence"]])
+                return self.home(body)
+            if path=="/chat":
+                order=val("order");msg=val("message")
+                if len(msg)>2000 or not msg.strip():raise RuleError("请输入不超过2000字的模拟诉求")
+                r=respond(s.svc,order,msg,s.live)
+                detail='<div class="notice"><b>客服答复</b><p>'+E(r["text"])+'</p><span class="muted">工具轨迹：'+E(" → ".join(r["trace"]) or "无")+'</span></div>'
+                if r["proposal"]:detail+=self.btn("confirm","确认提交"+r["proposal"],{"order":order,"kind":r["proposal"]},"")
+                return self.home(detail,order)
+            if path=="/confirm":
+                cid=s.svc.create_case(val("order"),val("kind"));row=s.svc.case(cid)
+                return self.home('<div class="notice">申请 '+E(cid)+' · 当前业务状态：'+E(row["state"])+'</div>',val("order"))
+            if path in ("/admin-action","/logistics-action"):
+                action=val("action")
+                if path=="/admin-action" and action not in ("approve","reject","close"):raise RuleError("此后台不支持该操作")
+                if path=="/logistics-action" and action not in ("ship","deliver","reserve","exchange"):raise RuleError("此后台不支持该操作")
+                s.svc.transition(val("cid"),action)
+                return self.admin('<p class="notice">操作已完成</p>') if path=="/admin-action" else self.logistics('<p class="notice">操作已完成</p>')
+            if path=="/experiment":return self.experiment_page(s.svc.experiment(val("fault")))
+            if path=="/due" and s.svc.stage>=9:s.svc.set_due(val("cid"));return self.monitor()
+            if path=="/scan" and s.svc.stage>=9:
+                n=len(s.svc.overdue());s.svc.event("scan",f"发现 {n} 项待跟进")
+                return self.monitor(f'<p class="notice">本次检查发现 {n} 项待跟进事项，记录已写入运行日志。</p>')
+            if path=="/publish" and s.svc.stage>=10:return self.knowledge(f'<p class="notice">当前正式知识版本：{s.svc.publish()}</p>')
+            if path=="/compat" and s.svc.stage>=10:
+                r=s.svc.compat(val("product"),val("batch"),val("part"))
+                return self.home('<div class="notice"><b>'+E(r["result"])+'</b><p>依据：'+E(r["evidence"])+' · 记录版本 '+E(r["version"])+'</p></div>')
+            raise RuleError("本检查点不支持此操作")
+        except (RuleError,ValueError,KeyError) as ex:self.send(f'<h1>操作未完成</h1><p class="notice error">{E(ex)}</p><p><a href="/">返回并重试</a></p>',status=400)
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--stage",type=int,choices=[8,9,10],default=8);p.add_argument("--app",choices=["customer","advisor"],default="customer");p.add_argument("--port",type=int,default=8765);p.add_argument("--db",type=Path);p.add_argument("--live",action="store_true")
+    args=p.parse_args()
+    if args.app=="advisor" and args.stage!=10:p.error("商品咨询助手从第十章开始")
+    if args.live and not(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")):p.error("先设置 OPENAI_API_KEY 和 OPENAI_MODEL")
+    db=args.db or BASE/"data"/f"chapter{args.stage}.sqlite3"
+    svc=Service(db,args.stage)
+    srv=ThreadingHTTPServer(("127.0.0.1",args.port),Handler);srv.svc=svc;srv.app=args.app;srv.live=args.live;srv.csrf=secrets.token_urlsafe(24)
+    print(f"打开 http://127.0.0.1:{args.port}  第{args.stage}章 / {args.app} / {'真实模型' if args.live else '离线模拟'}",flush=True)
+    try:srv.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:srv.server_close()
+if __name__=="__main__":main()

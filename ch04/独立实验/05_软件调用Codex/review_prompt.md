@@ -1,0 +1,1 @@
+只读检查当前教学项目，不修改任何文件、不发布、不访问外部网络或外部工具。读取 delivery.md、CHANGELOG.md、order.py、test_order.py、test_result.txt，给出发布检查结论、证据来源、尚未确认的事项。区分已有测试记录与本次实际验证，不声称重新运行过测试。用约定的 summary（结论）、evidence（来源及证据的字符串列表）、unknowns（未确认事项的字符串列表）返回。

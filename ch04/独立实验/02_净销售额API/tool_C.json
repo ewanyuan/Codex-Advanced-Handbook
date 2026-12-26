@@ -1,0 +1,24 @@
+{
+  "type": "function",
+  "name": "calculate_net_sales",
+  "description": "已知销售额和退货额时计算销售净额；不用于查询销售记录；缺少金额时不得假设；输出整数分，允许负值。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "sales_cents": {
+        "type": "integer",
+        "description": "销售金额，非负整数分"
+      },
+      "returns_cents": {
+        "type": "integer",
+        "description": "退货金额，非负整数分"
+      }
+    },
+    "required": [
+      "sales_cents",
+      "returns_cents"
+    ],
+    "additionalProperties": false
+  },
+  "strict": true
+}

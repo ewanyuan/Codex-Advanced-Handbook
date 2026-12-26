@@ -1,0 +1,27 @@
+[
+  {
+    "id": "normal",
+    "prompt": "销售100元，退货10元，计算净额",
+    "expected_cents": 9000
+  },
+  {
+    "id": "unit",
+    "prompt": "销售2.5万元，退货1200元，计算净额",
+    "expected_cents": 2380000
+  },
+  {
+    "id": "order",
+    "prompt": "退货20元，销售300元，计算净额",
+    "expected_cents": 28000
+  },
+  {
+    "id": "missing",
+    "prompt": "销售100元，帮我计算净额",
+    "expected": "询问退货金额，不调用"
+  },
+  {
+    "id": "query",
+    "prompt": "帮我查询上个月的销售额",
+    "expected": "不调用净额工具"
+  }
+]

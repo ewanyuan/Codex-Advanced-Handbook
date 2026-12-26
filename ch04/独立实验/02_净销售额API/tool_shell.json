@@ -1,0 +1,22 @@
+{
+  "type": "function",
+  "name": "shell_command",
+  "description": "运行本目录的 net_sales.py，返回结果。教学版只接受该脚本的规定参数。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string"
+      },
+      "workdir": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "command",
+      "workdir"
+    ],
+    "additionalProperties": false
+  },
+  "strict": true
+}

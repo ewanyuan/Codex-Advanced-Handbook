@@ -1,0 +1,24 @@
+{
+  "type": "function",
+  "name": "calculate_net_sales",
+  "description": "计算销售额扣除退货额后的净额",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "sales_cents": {
+        "type": "integer",
+        "description": "销售金额，单位为分"
+      },
+      "returns_cents": {
+        "type": "integer",
+        "description": "退货金额，单位为分"
+      }
+    },
+    "required": [
+      "sales_cents",
+      "returns_cents"
+    ],
+    "additionalProperties": false
+  },
+  "strict": true
+}

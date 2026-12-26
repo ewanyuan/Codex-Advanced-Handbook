@@ -1,0 +1,1 @@
+将 materials 中的 fixtures.json 与 policy.md 放到自己的项目（policy.md 放入docs）。请阅读资料，创建项目根目录AGENTS.md，要求不编造事实、不声称已办理、按来源保存结果。从原留言中回答001、003、004、006，写入 context_answers.md，每个结论标出订单或规则依据。重新开始新会话，以相同材料再次回答。不要声称未实际执行的会话测试通过。

@@ -1,0 +1,76 @@
+{
+  "notice": "全部为教学模拟数据，不代表真实商家、政策或产品。",
+  "orders": [
+    {
+      "id": "A001",
+      "product": "C500",
+      "batch": "A",
+      "customer": "模拟顾客甲",
+      "eligible": true,
+      "verified_damage": true,
+      "note": "杯盖破损，符合示例普通补寄条件",
+      "source": "教学订单台账 O-A001",
+      "shipment_eta": "未知",
+      "store_stock": 0
+    },
+    {
+      "id": "B001",
+      "product": "C500",
+      "batch": "B",
+      "customer": "模拟顾客乙",
+      "eligible": true,
+      "verified_damage": true,
+      "note": "杯身破损，顾客希望当天到店换货",
+      "source": "教学订单台账 O-B001",
+      "requested_by": "周六",
+      "shipment_eta": "周日",
+      "store_stock": 2,
+      "store": "教学附近门店"
+    },
+    {
+      "id": "C001",
+      "product": "C500",
+      "batch": "A",
+      "customer": "模拟顾客丙",
+      "eligible": false,
+      "verified_damage": false,
+      "note": "尚未核实破损及资格",
+      "source": "教学订单台账 O-C001",
+      "shipment_eta": "未知",
+      "store_stock": null
+    },
+    {
+      "id": "L001",
+      "product": "C500",
+      "batch": "A",
+      "customer": "故障实验专用",
+      "eligible": true,
+      "verified_damage": true,
+      "note": "仅用于第九章故障实验",
+      "source": "教学订单台账 O-L001",
+      "shipment_eta": "未知",
+      "store_stock": null
+    }
+  ],
+  "products": [
+    {
+      "id": "C500",
+      "name": "500mL 保温杯",
+      "price": 79,
+      "stock": 18
+    },
+    {
+      "id": "G1",
+      "name": "旧款杯盖",
+      "price": 12,
+      "stock": 8
+    },
+    {
+      "id": "G2",
+      "name": "新款杯盖",
+      "price": 15,
+      "stock": 5
+    }
+  ],
+  "knowledge": []
+}

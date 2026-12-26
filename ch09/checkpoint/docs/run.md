@@ -1,0 +1,2 @@
+# 原型运行
+在本目录运行 python start.py 或 macOS/Linux 的 python3 start.py。默认规则模拟，真实模型需在终端自行配置OPENAI_API_KEY和OPENAI_MODEL，并使用 --live。默认 localhost 8765；端口冲突使用 --port 8875。Ctrl+C停止。运行 python -m unittest -v test_readtools test_agent。只读咨询，不保存业务状态。

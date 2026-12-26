@@ -1,0 +1,22 @@
+{
+  "type": "function",
+  "name": "calculate",
+  "description": "进行计算",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "integer"
+      },
+      "b": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "a",
+      "b"
+    ],
+    "additionalProperties": false
+  },
+  "strict": true
+}
