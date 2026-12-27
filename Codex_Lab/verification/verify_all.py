@@ -25,7 +25,7 @@ def context():
     assert not any(k['product']=='C500' and k['batch']=='B' and k['part']=='G1' for k in f['knowledge'])
     return 'A001/B001/C001及缺失K04四组依据与资料一致'
 check('03 业务资料',context)
-for n,mods in [(4,('test_readtools',)),(5,('test_readtools','test_agent')),(6,('test_readtools','test_agent')),(7,('test_readtools','test_agent')),(8,('test_readtools','test_lab')),(9,('test_readtools','test_lab')),(10,('test_readtools','test_lab'))]:
+for n,mods in [(4,('test_readtools',)),(5,('test_readtools','test_agent')),(6,('test_readtools','test_agent')),(7,('test_readtools','test_agent')),(8,('test_readtools','test_lab')),(9,('test_readtools','test_lab')),(10,('test_readtools','test_lab','test_knowledge_continuity'))]:
     check(f'{n:02} 自动验收',lambda n=n,mods=mods:test(n,*mods))
 def cli():
     p=run(5,'start.py','--offline','--order','B001','--message','杯子坏了周六出门')
@@ -54,7 +54,7 @@ def serve(n,p,app=None):
         except OSError:time.sleep(.06)
     raise RuntimeError(f'launch failure {n}')
 try:
-    for n,p,app in [(6,18760,None),(7,18761,None),(8,18762,'customer'),(9,18763,'customer'),(10,18764,'customer'),(10,18765,'advisor')]:serve(n,p,app)
+    for n,p,app in [(6,18760,None),(7,18761,None),(8,18762,'customer'),(9,18763,'customer')]:serve(n,p,app)
     for n,p in [(6,18760),(7,18761)]:
         a=post(p,get(p),order='B001',message='杯子坏了周六出门'); b=post(p,get(p),order='C001',message='杯盖破了补寄'); c=post(p,get(p),order='A001',message='杯子坏了，周六要出门'); assert all(x in txt(c) for x in ('补寄','杯盖','无库存','未知','核实'))
         assert '周日' in txt(a) and '核实' in txt(b)
@@ -79,21 +79,14 @@ try:
         checks.append({'check':f'{n:02} 重试记录','result':'→'.join(result),'response':txt(a)})
     p=18763
     a=post(p,get(p),'chat',order='B001',message='换货');a=act(p,a,'confirm','确认提交换货')
+    a=act(p,get(p,'/admin'),'admin-action','批准换货');assert '待预留' in txt(a)
     a=act(p,get(p,'/monitor'),'due','将检查时间设为已到达');a=act(p,get(p,'/monitor'),'scan','运行一次待办检查')
     assert '本次检查发现 1 项' in txt(a)
     db=str(Path(tmp.name)/'ch9.db')
     proc=run(9,'scan_once.py','--db',db);assert len(json.loads(proc.stdout))==1
     checks.append({'check':'09 待办','result':'实际Web待办数1，独立命令扫描同一数据库为1'})
-    p,q=18764,18765
-    before=post(p,get(p),'compat',product='C500',batch='B',part='G1')
-    before2=post(q,get(q),'advise',product='C500',batch='B',message='水杯可以用哪个杯盖')
-    assert '待核实' in txt(before) and '尚需核实：G1' in txt(before2)
-    a=act(p,get(p,'/knowledge'),'publish','发布教学确认单 K04')
-    assert '当前正式知识版本：2' in txt(a)
-    after=post(p,get(p),'compat',product='C500',batch='B',part='G1')
-    after2=post(q,get(q),'advise',product='C500',batch='B',message='水杯可以用哪个杯盖')
-    assert '教学配件确认单 K04' in txt(after) and '已核实可以使用：G1、G2' in txt(after2)
-    checks.append({'check':'10 同源知识','result':'发布前待核实，发布后两个进程同时取得已确认K04','before':txt(before),'after':txt(after),'advisor_after':txt(after2)})
+    result=subprocess.check_output([sys.executable,str(V/'verify_ch09_ch10.py')],text=True)
+    checks.extend(json.loads(line) for line in result.splitlines())
 finally:
     for proc in procs:proc.terminate()
     for proc in procs:proc.wait(timeout=8)

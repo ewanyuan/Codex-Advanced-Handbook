@@ -24,7 +24,7 @@ def respond(service,order_id,message,live=False,transport=post,order_override=No
             if part is None:
                 return {"text":"请说明配件型号。未取得兼容依据前不能推荐。","proposal":"","trace":trace}
             k=service.compat(order["product"],order["batch"],part)
-            return {"text":f"{part}：{k['result']}；依据：{k['evidence']}。","proposal":"","trace":trace+["query_compat"]}
+            return {"text":f"{part}：{k['result']}；依据：{k['evidence']}。","proposal":"","trace":trace+["query_compat"],"compat_checks":[k]}
         if not(order["eligible"] and order["verified_damage"]):
             return {"text":"尚未核实办理资格或破损情况，需要人工核实；暂不能提出办理申请。","proposal":"","trace":trace}
         urgent=any(w in message for w in ("周六","今天","明天","出门","急","赶"))
@@ -53,7 +53,7 @@ def respond(service,order_id,message,live=False,transport=post,order_override=No
          "顾客有时间要求时比较预计送达和门店库存；原门店预留失败后只能依据新的查询结果提出方案，并说明目标门店；未知时效需核实，库存0不能承诺到店有货，库存快照不是预留。"
          "未核实资格或破损不提出办理；仅在顾客诉求明确且有依据时调用 propose_action。普通补寄须顾客确认，整件换货须经营者批准。"
          "不声称已经受理、预留、寄出或办结；简明、自然地回答顾客，列出待核实事项。不要编造业务事实。\n现行规则：\n"+policy)
-    items=[{"role":"user","content":f"模拟订单 {order_id}；顾客诉求：{message}"}];trace=[];proposal=""
+    items=[{"role":"user","content":f"模拟订单 {order_id}；顾客诉求：{message}"}];trace=[];proposal="";compat_checks=[]
     for _ in range(6):
         res=transport({"instructions":ins,"input":items,"tools":tools,"parallel_tool_calls":False,**({"tool_choice":{"type":"function","name":"query_order"}} if not trace else {})})
         output=res.get("output",[])
@@ -63,11 +63,12 @@ def respond(service,order_id,message,live=False,transport=post,order_override=No
             content="".join(y.get("text","") for x in output if x.get("type")=="message" for y in x.get("content",[]) if y.get("type")=="output_text")
             if "query_order" not in trace or not content.strip():
                 raise RuleError("模型未返回可核查的咨询结果；请重试")
-            return {"text":content,"proposal":proposal,"trace":trace,"evidence":{"order":order["id"],"source":order.get("source"),"policy":"docs/policy.md"},"mode":"live"}
+            return {"text":content,"proposal":proposal,"trace":trace,"evidence":{"order":order["id"],"source":order.get("source"),"policy":"docs/policy.md"},"mode":"live","compat_checks":compat_checks}
         for call in calls:
             name=call.get("name");args=json.loads(call.get("arguments","{}"));trace.append(name)
             if name=="query_order":answer=order
-            elif name=="query_compat":answer=service.compat(order["product"],order["batch"],args.get("part",""))
+            elif name=="query_compat":
+                answer=service.compat(order["product"],order["batch"],args.get("part",""));compat_checks.append(answer)
             elif name=="propose_action":
                 kind=args.get("kind")
                 lid="杯盖" in order.get("note","") and "破损" in order.get("note","")
@@ -83,6 +84,10 @@ def respond(service,order_id,message,live=False,transport=post,order_override=No
     raise RuleError("模型工具调用轮次达到上限；未执行任何业务写入")
 
 def advise(service,product,batch,message,live=False,transport=post):
+    if not product or not batch:
+        return {"text":"请先确认水杯型号和杯底生产批次，暂不推荐杯盖。","trace":[],"evidence":[],"mode":"rule"}
+    if "免费补寄" in message or "申请换货" in message:
+        return {"text":"商品咨询不办理免费补寄或换货，请前往售后客服。","trace":[],"evidence":[],"mode":"rule"}
     possibilities=service.candidates(product,batch)
     if not live:
         matched=[r["part"] for r in possibilities if r["result"]=="适配"]

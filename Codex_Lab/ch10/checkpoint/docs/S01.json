@@ -1,0 +1,23 @@
+[
+  {
+    "product": "C500",
+    "batch": "A",
+    "part": "G1",
+    "result": "适配",
+    "evidence": "教学配件确认单 K01"
+  },
+  {
+    "product": "C500",
+    "batch": "A",
+    "part": "G2",
+    "result": "不适配",
+    "evidence": "教学配件确认单 K02"
+  },
+  {
+    "product": "C500",
+    "batch": "B",
+    "part": "G2",
+    "result": "适配",
+    "evidence": "教学配件确认单 K03"
+  }
+]

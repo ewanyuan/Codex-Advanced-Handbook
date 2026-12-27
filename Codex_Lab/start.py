@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 p=argparse.ArgumentParser()
 p.add_argument("--chapter",type=int,choices=[5,6,7,8,9,10])
-p.add_argument("--port",type=int,default=8765);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True);p.add_argument("--no-browser",action="store_true")
+p.add_argument("--port",type=int,default=8765);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True);p.add_argument("--no-browser",action="store_true");p.add_argument("--db",type=Path);p.add_argument("--knowledge-db",type=Path);p.add_argument("--customer-only",action="store_true")
 a=p.parse_args()
 n=a.chapter
 if n is None:
@@ -15,5 +15,14 @@ if n not in range(5,11):raise SystemExit("只可启动第5—10章")
 folder=ROOT/f"ch{n:02}"/"checkpoint"
 cmd=[sys.executable,str(folder/"start.py")]
 if n!=5:cmd+=["--port",str(a.port)]+(["--no-browser"] if a.no_browser else [])
+if a.db:
+    if n not in (9,10):p.error("--db 用于第9—10章连续实验")
+    cmd+=["--db",str(a.db.resolve())]
+if a.knowledge_db:
+    if n!=10:p.error("--knowledge-db 用于第10章")
+    cmd+=["--knowledge-db",str(a.knowledge_db.resolve())]
+if a.customer_only:
+    if n!=10:p.error("--customer-only 用于第10章")
+    cmd+=["--customer-only"]
 cmd+=["--live" if a.live else "--offline"]
 raise SystemExit(subprocess.call(cmd,cwd=folder))

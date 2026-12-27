@@ -1,26 +1,22 @@
-# 第10章　售后客服与商品咨询助手
+# 第10章：复用已经正式发布的知识资产
 
-## 启动参考程序
+从 Codex_Lab 根目录执行。先按9.4.3—9.4.4完成第9章参考程序并停止服务，保留原库；S01版本1、K01—K03、B001待预留。若指定过 --db，将实际源库路径代入。两个输出须尚不存在。
 
-以下命令在 `Codex_Lab/ch10/checkpoint` 目录执行，使用 Python 3.10 或更高版本。macOS 和 Linux 可将 `python` 换成 `python3`。
-
-- 真实模型模式默认启用，调用可能计费。先按[配套说明](../../../README.md)在 `Codex_Lab` 根目录完成本机配置，再回到本章的 `checkpoint` 目录运行 `python start.py`。配置或调用失败时，程序不会自动切换为离线模式。
-- 要体验离线规则流程，运行 `python start.py --offline`。该模式不调用真实模型。
-
-售后客服默认使用 `http://127.0.0.1:8765`，商品咨询助手使用 `http://127.0.0.1:8766`。请保证两个相邻端口可用。启动命令加 `--port 8875` 时，两个服务分别使用 8875 和 8876。
-
-售后客服和商品咨询助手共用本章数据库。发布教学确认单 K04 前后，分别核对两个应用查询 C500 的 B 批次与 G1 杯盖时给出的结论与依据。
-
-## 保留实验记录
-
-按 Ctrl+C 停止服务。关闭浏览器后服务仍会运行。业务状态保存在 `data/chapter10.sqlite3`，重启会沿用既有记录。要从头实验，请另建不含旧数据库的独立源代码副本，保留原有记录。
-
-## 离线验收
-
-按[验收条件](acceptance.md)核对业务流程。运行本章参考程序的指定测试组可使用以下命令。
-
-```bash
-python -m unittest -v test_lab test_readtools
+```text
+python ch10/checkpoint/extract_assets.py --source ch09/checkpoint/data/chapter9.sqlite3 --business-db ch10/checkpoint/data/business.sqlite3 --knowledge-db ch10/checkpoint/data/catalog.sqlite3
+python start.py --chapter 10 --db ch10/checkpoint/data/business.sqlite3 --knowledge-db ch10/checkpoint/data/catalog.sqlite3 --customer-only --offline
 ```
 
-运行 `python -m unittest discover -v` 会一并检查 `test_agent.py` 中的咨询回归用例。上述测试使用离线规则或模型协议替身。真实模型的建议和工具调用需要在实际配置的环境中另行验证。
+原客服回归验证通过后停止服务，再运行：
+
+```text
+python start.py --chapter 10 --db ch10/checkpoint/data/business.sqlite3 --knowledge-db ch10/checkpoint/data/catalog.sqlite3 --offline
+```
+
+默认售后 8765、商品咨询 8766；--port 可指定起始端口。商品咨询进程只获得知识库路径，不连接售后库。使用已配置API的真实模式时删除 --offline 或改为 --live，可能计费。配置失败不自动降级。
+
+两个应用先验证已有K02、K03。之后在售后知识管理中准备、审核S02，在两个数据库的独立SQLite备份上预演发布及联合回归，原共享库仍为1；通过后回到正式实验库发布S02一次，两应用均取得K04，正式版本2。重复发布不升版。关闭服务后，同路径重启会保持业务和知识版本。不要清空旧库。
+
+只读查询：在ch10/checkpoint执行 python query_knowledge.py --db data/catalog.sqlite3 --product C500 --batch B --part G1。早期readtools/mcp_server的静态样例不得替代正式知识查询。
+
+验收：根目录 python verification/verify_ch09_ch10.py；本章checkpoint内 python -m unittest discover -v。离线规则和API协议替身不等于真实模型实测。

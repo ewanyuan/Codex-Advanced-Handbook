@@ -9,6 +9,12 @@ class LabTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
     def tearDown(self):self.tmp.cleanup()
     def svc(self,n):return Service(self.root/f"ch{n}.db",n)
+    def initial(self,s):
+        s.prepare_knowledge("S01");s.review_knowledge("S01")
+        self.assertEqual(s.publish("S01"),1)
+    def next_revision(self,s):
+        s.prepare_knowledge("S02");s.review_knowledge("S02")
+        self.assertEqual(s.publish("S02"),2)
     def test_01_confirmation_before_write(self):
         s=self.svc(8);r=respond(s,"A001","杯盖破了，可以补寄吗")
         self.assertEqual(r["proposal"],"补寄");self.assertEqual(len(s.query("SELECT * FROM records")),0)
@@ -64,18 +70,18 @@ class LabTests(unittest.TestCase):
         new=Service(s.path,9);self.assertEqual(new.overdue()[0]["id"],cid)
         new.transition(cid,"reject");self.assertFalse(new.overdue())
     def test_13_unknown_knowledge(self):
-        s=self.svc(10);self.assertEqual(s.compat("C500","B","G1")["result"],"待核实")
+        s=self.svc(10);self.initial(s);self.assertEqual(s.compat("C500","B","G1")["result"],"待核实")
         self.assertEqual(s.compat("C500","A","G2")["result"],"不适配")
     def test_14_shared_publish(self):
-        a=self.svc(10);b=Service(a.path,10)
+        a=self.svc(10);self.initial(a);b=Service(a.path,10)
         self.assertEqual(a.compat("C500","B","G1")["result"],"待核实")
         self.assertEqual(advise(b,"C500","B","给杯子配个盖")["evidence"][0]["result"],"待核实")
-        self.assertEqual(a.publish(),2)
+        self.next_revision(a)
         self.assertEqual(a.compat("C500","B","G1")["result"],"适配")
         self.assertEqual(advise(b,"C500","B","给杯子配个盖")["evidence"][0]["result"],"适配")
         self.assertEqual(a.publish(),2)
     def test_15_stage10_regression(self):
-        s=self.svc(10);s.publish();self.assertEqual(s.experiment("after")["final_records"],1)
+        s=self.svc(10);self.initial(s);self.next_revision(s);self.assertEqual(s.experiment("after")["final_records"],1)
         self.assertEqual(s.case(s.create_case("B001","换货"))["state"],"待审批")
         self.assertFalse(s.query("SELECT * FROM records WHERE order_id='B001'"))
     def test_16_model_protocol_mock(self):
@@ -91,7 +97,7 @@ class LabTests(unittest.TestCase):
         self.assertFalse(s.query("SELECT * FROM records"))
         self.assertTrue(any(x.get("type")=="function_call_output" and x["call_id"]=="a" for x in requests[1]["input"]))
     def test_17_advisor_live_protocol_mock(self):
-        s=self.svc(10);requests=[]
+        s=self.svc(10);self.initial(s);requests=[]
         responses=iter([{"output":[{"type":"function_call","name":"list_compatible_parts","call_id":"a","arguments":"{}"}]},
                         {"output":[{"type":"message","content":[{"type":"output_text","text":"G2 已核实适配。"}]}]}])
         def mock(payload):requests.append(json.loads(json.dumps(payload)));return next(responses)

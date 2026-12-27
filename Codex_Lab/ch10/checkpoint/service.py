@@ -10,8 +10,10 @@ from readtools import query_order
 class SimulatedTimeout(Exception): pass
 
 class Service:
-    def __init__(self,path,stage):
+    def __init__(self,path,stage,knowledge_path=None):
         self.path=str(path);self.stage=stage
+        self.knowledge_path=str(knowledge_path or path)
+        if knowledge_path is not None:knowledge.CatalogReader(knowledge_path)
         Path(path).parent.mkdir(parents=True,exist_ok=True)
         with self.db() as c:
             c.executescript("""
@@ -22,12 +24,13 @@ class Service:
             CREATE TABLE IF NOT EXISTS proposals(id TEXT PRIMARY KEY, order_id TEXT NOT NULL, kind TEXT NOT NULL, evidence TEXT NOT NULL, parent_id TEXT, case_id TEXT);
             CREATE TABLE IF NOT EXISTS case_details(case_id TEXT PRIMARY KEY, evidence TEXT NOT NULL, parent_id TEXT);
             CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT);
-            CREATE TABLE IF NOT EXISTS knowledge(product TEXT,batch TEXT,part TEXT,result TEXT,evidence TEXT,version INTEGER,PRIMARY KEY(product,batch,part));
+            CREATE TABLE IF NOT EXISTS knowledge_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,order_id TEXT NOT NULL,message TEXT NOT NULL,answer TEXT NOT NULL,product TEXT,batch TEXT,part TEXT,evidence TEXT,version INTEGER,trace TEXT,mode TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
             """)
-            if not c.execute("SELECT 1 FROM meta WHERE key='knowledge_version'").fetchone():
-                c.execute("INSERT INTO meta VALUES('knowledge_version','1')")
-                for k in FIXTURES["knowledge"]:
-                    c.execute("INSERT INTO knowledge VALUES(?,?,?,?,?,1)",tuple(k[x] for x in ("product","batch","part","result","evidence")))
+            if Path(self.knowledge_path).resolve()==Path(self.path).resolve():knowledge.init(c)
+    def catalog(self,readonly=False):
+        return knowledge.connection(self.knowledge_path,readonly)
+    def knowledge_query(self,sql,args=()):
+        with self.catalog(True) as c:return [dict(x) for x in c.execute(sql,args)]
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=15);c.row_factory=sqlite3.Row
@@ -45,12 +48,42 @@ class Service:
         if order_id not in ORDERS:raise RuleError("找不到该模拟订单")
         return query_order(order_id)
     def compat(self,product,batch,part):
-        with self.db() as c:return knowledge.lookup(c,product,batch,part)
+        with self.catalog(True) as c:return knowledge.lookup(c,product,batch,part)
     def candidates(self,product,batch):
-        with self.db() as c:return knowledge.candidates(c,product,batch)
-    def publish(self):
-        if self.stage<10:raise RuleError("知识发布见第十章")
-        with self.db() as c:return knowledge.publish_sample(c)
+        with self.catalog(True) as c:return knowledge.candidates(c,product,batch)
+    def record_feedback(self,order_id,message,result):
+        if self.stage<9:return []
+        ids=[]
+        with self.db() as c:
+            for k in result.get("compat_checks",[]):
+                if k["result"]!="待核实" or not all(k.get(field) for field in ("product","batch","part")):continue
+                row=c.execute("INSERT INTO knowledge_feedback(order_id,message,answer,product,batch,part,evidence,version,trace,mode) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (order_id,message,result["text"],k["product"],k["batch"],k["part"],k["evidence"],k["knowledge_version"],
+                     json.dumps(result["trace"],ensure_ascii=False),result.get("mode","offline")))
+                ids.append(row.lastrowid)
+        return ids
+    def feedback(self):
+        return self.query("SELECT * FROM knowledge_feedback ORDER BY id")
+    def knowledge_status(self):
+        with self.catalog(True) as c:return knowledge.version(c)
+    def prepare_knowledge(self,source):
+        if self.stage<9 or (self.stage==9 and source!="S01"):raise RuleError("此阶段不能维护该确认单")
+        with self.catalog() as c:
+            c.execute("BEGIN IMMEDIATE")
+            return knowledge.prepare(c,source)
+    def review_knowledge(self,source):
+        if self.stage<9 or (self.stage==9 and source!="S01"):raise RuleError("此阶段不能维护该确认单")
+        with self.catalog() as c:
+            c.execute("BEGIN IMMEDIATE")
+            return knowledge.review(c,source)
+    def preview_knowledge(self,source):
+        if self.stage<9 or (self.stage==9 and source!="S01"):raise RuleError("此阶段不能维护该确认单")
+        with self.catalog(True) as c:return knowledge.preview(c,source)
+    def publish(self,source="S02"):
+        if self.stage<9 or (self.stage==9 and source!="S01"):raise RuleError("此阶段不能维护该确认单")
+        with self.catalog() as c:
+            c.execute("BEGIN IMMEDIATE")
+            return knowledge.publish(c,source)
 
     def request(self,request_id,order_id,kind,fault="none"):
         """确定性模拟办理接口。故障只影响教学数据库。第8章未防重复，第9章增加唯一请求登记。"""
