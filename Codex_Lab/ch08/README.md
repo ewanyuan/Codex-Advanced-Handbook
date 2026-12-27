@@ -1,12 +1,20 @@
-# 第8章
-    将咨询原型扩展为人员、智能体和办理系统共同协作的售后工作系统；增加审批依据与原门店预留失败后的重新分析、重新确认和审批。
+# 第八章　用系统将AI想法落地
 
-    ## 先使用自己的项目
-    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
+顾客接受换货建议后，经营者要核对依据，门店要确认预留。第一家门店无法预留时，顾客和经营者还要分别确认新方案。本章用这两条路径验证售后系统。
 
-    ## 参考检查点
-    本章可启动完整参考代码；继承前期咨询模块与查询模块。
-    python start.py --chapter 8；python -m unittest -v test_lab test_readtools test_replan。详细操作见根目录操作手册.md。
-    checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+## 继续开发自己的项目
 
-真实AI主线：首次按 Codex_Lab/README.md 运行 configure_api.py 完成本机API配置；以后请本机Codex直接启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。
+在 Codex 中打开上一章的 `my-project`，按[8.7 和 8.8 的提示词](PROMPT.md)先保护原版本，再核对[开发规格](checkpoint/docs/business.md)和[验收条件](checkpoint/docs/acceptance.md)。请 Codex 在独立工作树或副本中开发，保留原咨询功能和已有数据。
+
+## 运行本章参考程序
+
+请 Codex 为 `Codex_Lab` 准备独立副本，保留自己的项目和原有教学数据库。真实模型可能计费，首次使用先按[配套说明](../README.md)完成本机配置。
+
+在 `Codex_Lab` 根目录按所选方式启动。
+
+- 使用真实模型时运行 `python start.py --chapter 8`。
+- 仅体验离线规则时运行 `python start.py --chapter 8 --offline`。
+
+先试普通补寄、正常换货和资格不足，再按[运行说明](checkpoint/docs/run.md)使用独立空数据库验证换店和转人工。两次实验沿用读者选择的运行模式。
+
+在 `Codex_Lab/ch08/checkpoint` 目录运行 `python -m unittest -v test_lab test_readtools test_replan` 可执行书中的离线检查。运行 `python -m unittest discover -v` 还会检查原咨询功能。在线答复和实际工具调用需单独验收。

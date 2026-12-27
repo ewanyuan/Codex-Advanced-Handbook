@@ -52,8 +52,25 @@ class Handler(BaseHTTPRequestHandler):
             if r["state"]=="待审批":act=self.btn("admin-action","批准换货",{**vals,"action":"approve"})+self.btn("admin-action","拒绝",{**vals,"action":"reject"})
             if r["state"]=="待重新协商":act=self.btn("replan","重新分析方案",vals)+self.btn("admin-action","转人工处理",{**vals,"action":"handoff"})
             if r["state"]=="待顾客确认":act=self.btn("admin-action","核实顾客问题已解决",{**vals,"action":"close"})
-            d=svc.details(r["id"]);f=d.get("facts",{})
-            evidence=("顾客诉求："+E(d["message"])+"<br>查询依据："+E(f.get("source",""))+"<br>配送："+E(f.get("shipment_eta",""))+"；门店："+E(f.get("store",""))+"；库存："+E(f.get("store_stock",""))+"<br>AI建议："+E(d["reply"])+"<br>规则："+E(d["policy"])+"<br>运行模式："+E(d["mode"])) if d else "历史记录或接口测试"
+            d = svc.details(r["id"])
+            evidence = "历史记录或接口测试"
+            if d:
+                f = d.get("facts", {})
+                evidence = "顾客诉求：" + E(d["message"])
+                if d.get("parent_id"):
+                    evidence += "<br>原申请编号：" + E(d["parent_id"])
+                evidence += "<br>查询依据：" + E(f.get("source", "待核实"))
+                verified = f.get("verified_damage") and f.get("eligible")
+                evidence += "<br>破损与办理资格：" + ("已核实" if verified else "待核实")
+                evidence += "<br>配送：" + E(f.get("shipment_eta", "待核实"))
+                if r["kind"] == "换货":
+                    evidence += "；门店：" + E(f.get("store", "待核实")) + "；库存：" + E(f.get("store_stock", "待核实"))
+                    evidence += "（申请时的查询结果，预留进度见当前状态）"
+                evidence += "<br>AI建议：" + E(d["reply"])
+                evidence += "<br>规则：" + E(d["policy"])
+                if d.get("policy_text"):
+                    evidence += "<details><summary>查看申请时的政策</summary><pre>" + E(d["policy_text"]) + "</pre></details>"
+                evidence += "<br>运行模式：" + E(d["mode"])
             data.append([E(r[k]) for k in ("id","order_id","kind","state")]+[evidence,act or "—"])
         self.send('<h1>经营者后台</h1>'+notice+'<section><h2>售后申请</h2>'+table(["申请编号","订单","业务","当前状态","办理依据","操作"],data)+'</section>',"/admin")
     def logistics(self,notice=""):
@@ -115,11 +132,14 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/replan":
                 cid=val("cid");facts=s.svc.revised_facts(cid)
                 previous=s.svc.details(cid)
-                msg=(previous.get("message") or "周六需要水杯")+"；原门店预留失败，重新查找可行方案。"
+                original = previous.get("message")
+                if not original or not original.strip():
+                    raise RuleError("缺少原始顾客诉求，请核实后转人工处理")
+                msg = original + "；原门店预留失败，重新查找可行方案。"
                 r=respond(s.svc,facts["id"],msg,s.live,order_override=facts)
                 detail='<div class="notice"><b>重新分析结果</b><p>'+E(r["text"])+'</p><p>新查询：'+E(facts["source"])+'；库存 '+E(facts["store_stock"])+' 件。尚未预留。</p><span class="muted">工具轨迹：'+E(" → ".join(r["trace"]))+'</span></div>'
                 if r["proposal"]:
-                    token=s.svc.proposal(facts["id"],r["proposal"],msg,r,facts,cid)
+                    token=s.svc.proposal(facts["id"],r["proposal"],original,r,facts,cid)
                     detail+=self.btn("confirm","顾客确认新换货方案",{"proposal":token},"")
                 else: detail+=self.btn("admin-action","转人工处理",{"cid":cid,"action":"handoff"})
                 return self.home(detail,facts["id"])

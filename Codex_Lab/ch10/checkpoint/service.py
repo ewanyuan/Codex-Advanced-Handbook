@@ -107,6 +107,8 @@ class Service:
         if kind=="换货" and not facts.get("store_stock"):raise RuleError("无法确认门店库存")
         if kind=="补寄" and "杯盖破损" not in facts["note"]:raise RuleError("不符合配件补寄条件")
         evid={"message":message,"reply":result["text"],"trace":result["trace"],"facts":facts,"policy":"docs/policy.md（R1）","mode":result.get("mode","offline")}
+        # 随建议留存当时的规则原文。审批时不拿更新后的政策替代历史依据。
+        evid["policy_text"] = Path(__file__).with_name("docs").joinpath("policy.md").read_text(encoding="utf-8")
         token=uuid.uuid4().hex
         with self.db() as c:
             c.execute("INSERT INTO proposals VALUES(?,?,?,?,?,NULL)",(token,order_id,kind,json.dumps(evid,ensure_ascii=False),parent_id))
@@ -121,7 +123,12 @@ class Service:
         return cid
     def details(self,cid):
         rows=self.query("SELECT * FROM case_details WHERE case_id=?",(cid,))
-        return json.loads(rows[0]["evidence"]) if rows else {}
+        if not rows:
+            return {}
+        evidence = json.loads(rows[0]["evidence"])
+        if rows[0]["parent_id"]:
+            evidence["parent_id"] = rows[0]["parent_id"]
+        return evidence
     def revised_facts(self,cid):
         r=self.case(cid)
         if r["state"]!="待重新协商" or r["order_id"]!="B001":raise RuleError("本事项不允许重新分析")
