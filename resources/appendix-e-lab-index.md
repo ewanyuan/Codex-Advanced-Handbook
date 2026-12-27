@@ -9,7 +9,7 @@
 - [ch03](../Codex_Lab/ch03/README.md)（3.5）　加入店铺业务资料，比较信息供给带来的差异。
 - [ch04](../Codex_Lab/ch04/README.md)（4.6）　配备只读订单查询、MCP示例和Skill；独立实验/包含能力诊断、工具调用、经营分析Skill、视频MCP和软件交付实验。
 - [ch05](../Codex_Lab/ch05/README.md)（5.7）　建设可在命令行运行的售后咨询智能体。
-- [ch06](../Codex_Lab/ch06/README.md)（6.6）　建设只读网页原型。
+- [ch06](../Codex_Lab/ch06/README.md)（6.7）　建设只读网页原型。
 - [ch07](../Codex_Lab/ch07/README.md)（7.4）　以咨询原型为基础设计售后系统。
 - [ch08](../Codex_Lab/ch08/README.md)（8.7）　开发并验收售后系统，验证补寄、换货和预留失败后的重新审批。
 - [ch09](../Codex_Lab/ch09/README.md)（9.4）　复现重复办理故障，检查待办与恢复。
