@@ -4,7 +4,7 @@
 
 ## 继续开发自己的项目
 
-在 Codex 中打开上一章的 `my-project`，按[8.7 和 8.8 的提示词](PROMPT.md)先保护原版本，再核对[开发规格](checkpoint/docs/business.md)和[验收条件](checkpoint/docs/acceptance.md)。请 Codex 在独立工作树或副本中开发，保留原咨询功能和已有数据。
+在 Codex 中打开上一章的 `my-project`，按[8.7 的提示词](PROMPT.md)先保护原版本，再核对[开发规格](checkpoint/docs/business.md)和[验收条件](checkpoint/docs/acceptance.md)。请 Codex 在独立工作树或副本中开发，保留原咨询功能和已有数据。
 
 ## 运行本章参考程序
 

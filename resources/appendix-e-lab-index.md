@@ -11,7 +11,7 @@
 - [ch05](../Codex_Lab/ch05/README.md)（5.7）　建设可在命令行运行的售后咨询智能体。
 - [ch06](../Codex_Lab/ch06/README.md)（6.6）　建设只读网页原型。
 - [ch07](../Codex_Lab/ch07/README.md)（7.4）　以咨询原型为基础设计售后系统。
-- [ch08](../Codex_Lab/ch08/README.md)（8.7、8.8）　开发并验收售后系统，验证补寄、换货和预留失败后的重新审批。
+- [ch08](../Codex_Lab/ch08/README.md)（8.7）　开发并验收售后系统，验证补寄、换货和预留失败后的重新审批。
 - [ch09](../Codex_Lab/ch09/README.md)（9.4）　复现重复办理故障，检查待办与恢复。
 - [ch10](../Codex_Lab/ch10/README.md)（10.4）　运行售后客服与商品咨询两个应用，验证共享知识更新。
 
