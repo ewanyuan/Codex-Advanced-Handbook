@@ -14,8 +14,8 @@ def post(payload):
     except ConfigError as ex:
         raise RuleError(str(ex)) from None
 
-def respond(service,order_id,message,live=False,transport=post):
-    order=service.order(order_id)
+def respond(service,order_id,message,live=False,transport=post,order_override=None):
+    order=order_override or service.order(order_id)
     if not live:
         # Offline teaching fallback: use confirmed facts, not a model or fabricated call.
         trace=["query_order"]
@@ -39,10 +39,10 @@ def respond(service,order_id,message,live=False,transport=post):
             return {"text":text,"proposal":"补寄" if "杯盖" in message or "补寄" in message else "","trace":trace}
         if explicit_exchange or (urgent and eta=="周日" and (stock or 0)>0):
             text=f"订单记录显示破损和办理资格已核实，预计配送{eta}，门店查询库存{stock if stock is not None else '未知'}件。"
-            if stock and stock>0:text+="建议申请换货，先核实门店可预留及办理时间。"
+            if stock and stock>0:text+=f"建议申请到{order.get('store','门店')}换货，先核实门店可预留及办理时间。"
             else:text+="可研究换货，但门店暂无可确认库存，先核实配送时效。"
             text+="整件换货须经营者批准，不代表已经预留或办理。"
-            return {"text":text,"proposal":"换货" if stock or explicit_exchange else "","trace":trace}
+            return {"text":text,"proposal":"换货" if stock and stock>0 else "","trace":trace}
         if any(w in message for w in ("补寄","杯盖","配件","破")):
             return {"text":"订单已核实破损及资格，请确认是否属于普通配件补寄；确认配件和时效后才能提出补寄申请。","proposal":"","trace":trace}
         return {"text":"请说明损坏部位、需要补寄的配件或期望换货，以及希望解决的时间。","proposal":"","trace":trace}
@@ -50,7 +50,7 @@ def respond(service,order_id,message,live=False,transport=post):
     policy=Path(__file__).with_name("docs").joinpath("policy.md").read_text(encoding="utf-8")
     ins=("你是售后咨询助手，全部是虚构教学订单。先查询订单，再理解顾客真正想解决的问题，结合如下现行规则回答。"
          "依订单记录的损坏部位选择方案：明确为杯盖破损应优先考虑普通补寄，泛称杯子坏了且损坏部位不清时先确认，不能直接推荐整件换货。"
-         "顾客有时间要求时比较预计送达和门店库存；未知时效需核实，库存0不能承诺到店有货，库存快照不是预留。"
+         "顾客有时间要求时比较预计送达和门店库存；原门店预留失败后只能依据新的查询结果提出方案，并说明目标门店；未知时效需核实，库存0不能承诺到店有货，库存快照不是预留。"
          "未核实资格或破损不提出办理；仅在顾客诉求明确且有依据时调用 propose_action。普通补寄须顾客确认，整件换货须经营者批准。"
          "不声称已经受理、预留、寄出或办结；简明、自然地回答顾客，列出待核实事项。不要编造业务事实。\n现行规则：\n"+policy)
     items=[{"role":"user","content":f"模拟订单 {order_id}；顾客诉求：{message}"}];trace=[];proposal=""
@@ -73,7 +73,8 @@ def respond(service,order_id,message,live=False,transport=post):
                 lid="杯盖" in order.get("note","") and "破损" in order.get("note","")
                 explicit_exchange=any(w in message for w in ("换货","换新","整杯","杯身"))
                 if ("query_order" in trace and kind in ("补寄","换货") and order["eligible"] and order["verified_damage"]
-                    and not (kind=="换货" and lid and not explicit_exchange)
+                    and not (kind=="换货" and (not order.get("store_stock") or (lid and not explicit_exchange)))
+                    and not (kind=="补寄" and not lid)
                     and not (kind=="补寄" and lid and "杯盖" not in message and "补寄" not in message)):
                     proposal=kind;answer={"suggestion":kind,"status":"等待顾客明确确认；"+("整件换货需经营者批准；" if kind=="换货" else "")+"此处无业务写入"}
                 else:answer={"status":"拒绝建议：资格、业务依据或办理方式不满足条件"}

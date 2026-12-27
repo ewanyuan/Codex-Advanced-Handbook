@@ -19,6 +19,8 @@ class Service:
             CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT, order_id TEXT, kind TEXT, created REAL);
             CREATE TABLE IF NOT EXISTS requests(request_id TEXT PRIMARY KEY, order_id TEXT, kind TEXT, record_id INTEGER);
             CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, detail TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS proposals(id TEXT PRIMARY KEY, order_id TEXT NOT NULL, kind TEXT NOT NULL, evidence TEXT NOT NULL, parent_id TEXT, case_id TEXT);
+            CREATE TABLE IF NOT EXISTS case_details(case_id TEXT PRIMARY KEY, evidence TEXT NOT NULL, parent_id TEXT);
             CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT);
             CREATE TABLE IF NOT EXISTS knowledge(product TEXT,batch TEXT,part TEXT,result TEXT,evidence TEXT,version INTEGER,PRIMARY KEY(product,batch,part));
             """)
@@ -75,20 +77,61 @@ class Service:
             raise SimulatedTimeout("业务已经受理，但调用方未收到响应")
         return rid
 
-    def create_case(self,order_id,kind):
+    def create_case(self,order_id,kind,evidence=None,parent_id=None):
         o=self.order(order_id)
         if order_id=="L001":raise RuleError("L001 仅用于故障实验")
         if not o["eligible"] or not o["verified_damage"]:raise RuleError("不能办理：资格或破损情况尚未核实")
         if kind not in ("补寄","换货"):raise RuleError("未知业务")
+        if kind=="补寄" and "杯盖破损" not in o["note"]:raise RuleError("本订单不符合普通配件补寄条件")
+        if kind=="换货" and (not o.get("store_stock") or (evidence and not evidence.get("facts",{}).get("store_stock"))):raise RuleError("未确认有可供换货的门店库存")
         with self.db() as c:
             c.execute("BEGIN IMMEDIATE")
-            old=c.execute("SELECT id FROM cases WHERE order_id=? AND kind=? AND state NOT IN ('已办结','已拒绝')",(order_id,kind)).fetchone()
-            if old:return old["id"]
+            old=c.execute("SELECT id FROM cases WHERE order_id=? AND kind=? AND state NOT IN ('已办结','已拒绝','已取消','已转人工')",(order_id,kind)).fetchone()
+            if parent_id:
+                prior=c.execute("SELECT * FROM cases WHERE id=?",(parent_id,)).fetchone()
+                if not prior or prior["order_id"]!=order_id or prior["state"]!="待重新协商":raise RuleError("原方案当前不允许重新申请")
+                if old and old["id"]!=parent_id:raise RuleError("已有活动申请")
+                c.execute("UPDATE cases SET state='已取消',note='预留失败，原方案已撤销' WHERE id=?",(parent_id,))
+                c.execute("INSERT INTO events(kind,detail) VALUES('cancelled',?)",(parent_id+" 原预留失败方案已撤销",))
+            elif old:return old["id"]
             cid="S-"+uuid.uuid4().hex[:8].upper();req="RQ-"+cid
             c.execute("INSERT INTO cases VALUES(?,?,?,?,?,?,?)",(cid,order_id,kind,"待审批" if kind=="换货" else "待受理",req,time.time()+3600,"顾客已确认"))
+            if evidence:c.execute("INSERT INTO case_details VALUES(?,?,?)",(cid,json.dumps(evidence,ensure_ascii=False),parent_id))
         if kind=="补寄":self.accept_case(cid)
         return cid
 
+    def proposal(self,order_id,kind,message,result,facts=None,parent_id=None):
+        facts=facts or self.order(order_id)
+        if kind not in ("补寄","换货") or not (facts["eligible"] and facts["verified_damage"]):
+            raise RuleError("办理条件不足")
+        if kind=="换货" and not facts.get("store_stock"):raise RuleError("无法确认门店库存")
+        if kind=="补寄" and "杯盖破损" not in facts["note"]:raise RuleError("不符合配件补寄条件")
+        evid={"message":message,"reply":result["text"],"trace":result["trace"],"facts":facts,"policy":"docs/policy.md（R1）","mode":result.get("mode","offline")}
+        token=uuid.uuid4().hex
+        with self.db() as c:
+            c.execute("INSERT INTO proposals VALUES(?,?,?,?,?,NULL)",(token,order_id,kind,json.dumps(evid,ensure_ascii=False),parent_id))
+        return token
+    def confirm_proposal(self,token):
+        p=self.query("SELECT * FROM proposals WHERE id=?",(token,))
+        if not p:raise RuleError("请先咨询并确认实际建议")
+        p=p[0]
+        if p["case_id"]:return p["case_id"]
+        cid=self.create_case(p["order_id"],p["kind"],json.loads(p["evidence"]),p["parent_id"])
+        with self.db() as c:c.execute("UPDATE proposals SET case_id=? WHERE id=?",(cid,token))
+        return cid
+    def details(self,cid):
+        rows=self.query("SELECT * FROM case_details WHERE case_id=?",(cid,))
+        return json.loads(rows[0]["evidence"]) if rows else {}
+    def revised_facts(self,cid):
+        r=self.case(cid)
+        if r["state"]!="待重新协商" or r["order_id"]!="B001":raise RuleError("本事项不允许重新分析")
+        old=self.details(cid).get("facts",{});o=self.order(r["order_id"])
+        # 独立的教学情境：第一家门店反馈无货，第二家门店查询有货；不代表实际预留。
+        if old.get("store")=="教学第二门店":
+            o.update(store="教学第二门店",store_stock=0,source="教学门店反馈：两家门店均无法预留")
+        else:
+            o.update(store="教学第二门店",store_stock=1,source="教学门店反馈：附近门店预留失败；第二门店库存查询 S-B001-02")
+        return o
     def case(self,cid):
         rows=self.query("SELECT * FROM cases WHERE id=?",(cid,))
         if not rows:raise RuleError("找不到申请")
@@ -108,10 +151,11 @@ class Service:
             with self.db() as c:
                 n=c.execute("UPDATE cases SET state='待受理' WHERE id=? AND state='待审批'",(cid,)).rowcount
                 if not n:raise RuleError("申请已处理")
+                c.execute("INSERT INTO events(kind,detail) VALUES('approved',?)",(cid+" 已批准本次方案",))
             self.accept_case(cid);return
         pairs={
             ("待审批","reject"):"已拒绝",
-            ("待预留","reserve"):"已预留",("已预留","exchange"):"待顾客确认",
+            ("待预留","reserve"):"已预留",("待预留","reserve_fail"):"待重新协商",("待重新协商","handoff"):"已转人工",("已预留","exchange"):"待顾客确认",
             ("待寄出","ship"):"待送达",("待送达","deliver"):"待顾客确认",
             ("待顾客确认","close"):"已办结",
         }
@@ -132,7 +176,7 @@ class Service:
         after=self.query("SELECT * FROM records WHERE request_id=?",(key,))
         return {"request_id":key,"fault":fault,"observation":obs,"first_records":len(before),"final_records":len(after),"record_ids":[r["id"] for r in after],"returned_record":response}
     def overdue(self,now=None):
-        return self.query("SELECT * FROM cases WHERE due<=? AND state NOT IN ('已办结','已拒绝')",(time.time() if now is None else now,))
+        return self.query("SELECT * FROM cases WHERE due<=? AND state NOT IN ('已办结','已拒绝','已取消','已转人工')",(time.time() if now is None else now,))
     def set_due(self,cid):
         self.case(cid)
         with self.db() as c:c.execute("UPDATE cases SET due=? WHERE id=?",(time.time()-1,cid))

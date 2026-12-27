@@ -41,6 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         opts=''.join(f'<option value="{k}" {"selected" if k==order else ""}>{E(k)} · {E(v["note"])}</option>' for k,v in ORDERS.items() if k!="L001")
         body='<h1>顾客咨询</h1><p>选择模拟订单，描述问题；只有在你明确确认建议后，程序才会创建业务申请。</p><section>'+self.form("chat",f'<label>模拟订单</label><select name="order">{opts}</select><label>顾客诉求</label><textarea name="message" required placeholder="例如：杯盖破了，可以补寄一个吗？"></textarea><button>向客服咨询</button>')+result+'</section>'
+        body+='<section>'+self.form("progress",f'<label>查询实际办理进度</label><select name="order">{opts}</select><button>查询办理进度</button>')+'</section>'
         if svc.stage>=10:body+='<section><h2>配件兼容性查询</h2>'+self.compat_form()+'</section>'
         self.send(body)
     def admin(self,notice=""):
@@ -49,15 +50,21 @@ class Handler(BaseHTTPRequestHandler):
         for r in rows:
             vals={"cid":r["id"]};act=""
             if r["state"]=="待审批":act=self.btn("admin-action","批准换货",{**vals,"action":"approve"})+self.btn("admin-action","拒绝",{**vals,"action":"reject"})
+            if r["state"]=="待重新协商":act=self.btn("replan","重新分析方案",vals)+self.btn("admin-action","转人工处理",{**vals,"action":"handoff"})
             if r["state"]=="待顾客确认":act=self.btn("admin-action","核实顾客问题已解决",{**vals,"action":"close"})
-            data.append([E(r[k]) for k in ("id","order_id","kind","state")]+[act or "—"])
-        self.send('<h1>经营者后台</h1>'+notice+'<section><h2>售后申请</h2>'+table(["申请编号","订单","业务","当前状态","操作"],data)+'</section>',"/admin")
+            d=svc.details(r["id"]);f=d.get("facts",{})
+            evidence=("顾客诉求："+E(d["message"])+"<br>查询依据："+E(f.get("source",""))+"<br>配送："+E(f.get("shipment_eta",""))+"；门店："+E(f.get("store",""))+"；库存："+E(f.get("store_stock",""))+"<br>AI建议："+E(d["reply"])+"<br>规则："+E(d["policy"])+"<br>运行模式："+E(d["mode"])) if d else "历史记录或接口测试"
+            data.append([E(r[k]) for k in ("id","order_id","kind","state")]+[evidence,act or "—"])
+        self.send('<h1>经营者后台</h1>'+notice+'<section><h2>售后申请</h2>'+table(["申请编号","订单","业务","当前状态","办理依据","操作"],data)+'</section>',"/admin")
     def logistics(self,notice=""):
         rows=self.server.svc.query("SELECT * FROM cases ORDER BY rowid DESC");data=[]
         for r in rows:
             a={"待寄出":("ship","登记寄出"),"待送达":("deliver","登记送达"),"待预留":("reserve","登记预留"),"已预留":("exchange","登记实际换货")}.get(r["state"])
-            data.append([E(r[k]) for k in ("order_id","kind","state")]+[self.btn("logistics-action",a[1],{"cid":r["id"],"action":a[0]}) if a else "—"])
-        self.send('<h1>模拟业务后台</h1>'+notice+'<p>仓库和门店的实际办理结果由此处独立登记，不由模型自行生成。</p><section>'+table(["订单","业务","当前状态","操作"],data)+'</section>',"/logistics")
+            ops=self.btn("logistics-action",a[1],{"cid":r["id"],"action":a[0]}) if a else "—"
+            if r["state"]=="待预留":ops+=self.btn("logistics-action","登记预留失败",{"cid":r["id"],"action":"reserve_fail"})
+            target=self.server.svc.details(r["id"]).get("facts",{}).get("store","—")
+            data.append([E(r[k]) for k in ("order_id","kind","state")]+[E(target),ops])
+        self.send('<h1>模拟业务后台</h1>'+notice+'<p>仓库和门店的实际办理结果由此处独立登记，不由模型自行生成。</p><section>'+table(["订单","业务","当前状态","门店","操作"],data)+'</section>',"/logistics")
     def records(self):
         rows=self.server.svc.query("SELECT * FROM records ORDER BY id DESC")
         logs=self.server.svc.query("SELECT * FROM events ORDER BY id DESC LIMIT 50")
@@ -101,15 +108,33 @@ class Handler(BaseHTTPRequestHandler):
                 if len(msg)>2000 or not msg.strip():raise RuleError("请输入不超过2000字的模拟诉求")
                 r=respond(s.svc,order,msg,s.live)
                 detail='<div class="notice"><b>客服答复</b><p>'+E(r["text"])+'</p><span class="muted">工具轨迹：'+E(" → ".join(r["trace"]) or "无")+'</span></div>'
-                if r["proposal"]:detail+=self.btn("confirm","确认提交"+r["proposal"],{"order":order,"kind":r["proposal"]},"")
+                if r["proposal"]:
+                    token=s.svc.proposal(order,r["proposal"],msg,r)
+                    detail+=self.btn("confirm","确认提交"+r["proposal"],{"proposal":token},"")
+                return self.home(detail,order)
+            if path=="/replan":
+                cid=val("cid");facts=s.svc.revised_facts(cid)
+                previous=s.svc.details(cid)
+                msg=(previous.get("message") or "周六需要水杯")+"；原门店预留失败，重新查找可行方案。"
+                r=respond(s.svc,facts["id"],msg,s.live,order_override=facts)
+                detail='<div class="notice"><b>重新分析结果</b><p>'+E(r["text"])+'</p><p>新查询：'+E(facts["source"])+'；库存 '+E(facts["store_stock"])+' 件。尚未预留。</p><span class="muted">工具轨迹：'+E(" → ".join(r["trace"]))+'</span></div>'
+                if r["proposal"]:
+                    token=s.svc.proposal(facts["id"],r["proposal"],msg,r,facts,cid)
+                    detail+=self.btn("confirm","顾客确认新换货方案",{"proposal":token},"")
+                else: detail+=self.btn("admin-action","转人工处理",{"cid":cid,"action":"handoff"})
+                return self.home(detail,facts["id"])
+            if path=="/progress":
+                order=val("order");s.svc.order(order)
+                rows=s.svc.query("SELECT * FROM cases WHERE order_id=? ORDER BY rowid DESC",(order,))
+                detail='<section><h2>实际办理进度</h2>'+table(["申请","业务","状态","说明"],[[E(r["id"]),E(r["kind"]),E(r["state"]),E({"待审批":"等待经营者批准，尚未受理","待预留":"尚未确认预留，不可直接到店领取","已预留":"门店已登记预留，可以联系门店确认领取","待顾客确认":"已登记履约，尚需确认问题是否解决","待重新协商":"预留失败，需要重新协商","已取消":"原方案已取消","已转人工":"等待人工接手"}.get(r["state"],r["state"]))] for r in rows])+'</section>'
                 return self.home(detail,order)
             if path=="/confirm":
-                cid=s.svc.create_case(val("order"),val("kind"));row=s.svc.case(cid)
-                return self.home('<div class="notice">申请 '+E(cid)+' · 当前业务状态：'+E(row["state"])+'</div>',val("order"))
+                cid=s.svc.confirm_proposal(val("proposal"));row=s.svc.case(cid)
+                return self.home('<div class="notice">申请 '+E(cid)+' · 当前业务状态：'+E(row["state"])+'</div>',row["order_id"])
             if path in ("/admin-action","/logistics-action"):
                 action=val("action")
-                if path=="/admin-action" and action not in ("approve","reject","close"):raise RuleError("此后台不支持该操作")
-                if path=="/logistics-action" and action not in ("ship","deliver","reserve","exchange"):raise RuleError("此后台不支持该操作")
+                if path=="/admin-action" and action not in ("approve","reject","close","handoff"):raise RuleError("此后台不支持该操作")
+                if path=="/logistics-action" and action not in ("ship","deliver","reserve","exchange","reserve_fail"):raise RuleError("此后台不支持该操作")
                 s.svc.transition(val("cid"),action)
                 return self.admin('<p class="notice">操作已完成</p>') if path=="/admin-action" else self.logistics('<p class="notice">操作已完成</p>')
             if path=="/experiment":return self.experiment_page(s.svc.experiment(val("fault")))
