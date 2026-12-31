@@ -20,18 +20,18 @@
 
 ## C.2 按任务查找书中内容
 
-- 认识Codex功能　1.4 功能地图；1.1.1 PPT制作案例。
+- 认识Codex功能　1.3 功能地图；1.1 PPT制作案例。
 - 选择模型与推理配置　2.4 驾驭模型；2.5 顾客咨询实验。
 - 组织项目指令和业务资料　3.3 上下文管理；3.5 建设店铺业务知识环境。
-- 连接MCP和建立Skill　4.3 MCP；4.4 Skill；4.6 订单查询与专业方法实战。
+- 连接MCP和建立Skill　4.3 MCP；4.4 Skill；4.5.3 订单查询与专业方法实战。
 - 让智能体调用工具　5.2 完整智能体；5.7 建设售后咨询智能体。
 - 实现和运行智能体　6.2 实现方式；6.4 执行环境；6.7 将咨询智能体集成到网页应用。
 - 设计AI系统和业务规则　7.2 系统思维；7.3 典型架构；7.4 售后系统设计。
-- 开发并验收AI应用　8.6 首版范围与验收标准，8.7 开发并验收售后工作系统。
+- 开发并验收AI应用　8.5 规格驱动开发，8.6 开发并验收售后工作系统。
 - 处理故障、测试和恢复　9.2 执行、管理与监督；9.3 运行反馈与演进；9.4 故障实验。
 - 共享知识和建设第二个应用　10.1 识别可复用的知识与能力；10.2 提取与组织知识资产；10.3 利用知识与能力建设新的应用；10.4 商品咨询助手。
 
-## C.3 各章官方文档速查
+## 各章官方文档速查
 
 在ChatGPT Learn或OpenAI Developers搜索下列文档题名或功能名称。不同版本的功能入口可能调整。
 
@@ -97,3 +97,7 @@
 - Skill创建：[ChatGPT Learn · Build skills](https://learn.chatgpt.com/docs/build-skills)
 - 插件创建：[ChatGPT Learn · Build plugins](https://learn.chatgpt.com/docs/build-plugins)
 - 插件打包：[OpenAI Developers · Plugins](https://developers.openai.com/plugins/build/plugins)
+
+## C.3 延伸阅读
+
+[公开技术资料与工程文档](appendix-d-further-reading.md)

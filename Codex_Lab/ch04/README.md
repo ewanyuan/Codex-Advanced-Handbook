@@ -1,16 +1,23 @@
-# 第4章
-    用查询工具、MCP和Skill扩展工作能力。
+# 第四章　给 AI 配扩展坞
 
-    ## 先使用自己的项目
-    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
+## 在独立目录练习
 
-    ## 参考检查点
-    可运行 readtools.py、MCP服务及技能。
-    进入 checkpoint：python readtools.py B001；python -m unittest -v test_readtools。请Codex协助完成MCP配置；若客户端必须由读者确认权限或重启，再按提示操作。
-    checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+[独立实验索引](独立实验/README.md)按正文提示词 1–6 列出工作目录、命令和验收方法。建模素材在[独立案例](独立案例/README.md)，经营分析 Skill 和视频 MCP 在各自的实验目录。所有实验均与 `my-project` 分开。
 
-## 独立实验（与连续售后案例互不覆盖）
-01_能力诊断：python verify.py；02_净销售额API：python api_experiment.py、python compare_departments.py；03_经营分析Skill：见目录README及groups.md；04_视频处理MCP：安装FFmpeg后执行python test_mcp.py；05_软件调用Codex：使用独立目录内PROMPT.md与delivery.md。均位于ch04/独立实验，各自工作目录内执行。真实模型对照另行记录。
+## 在同一网店项目继续开发
 
-## V1.2补充
-本书新增 CH04-005、007、013、014 四项完整配套；从 Codex_Lab 根目录执行 python lab04.py --help，按根目录《第四章四项补充实验.md》操作。05的离线测试不代表模型对照；14/15真实CLI需已登录并支持相应模式。
+回到第三章的 `my-project`，按[第 4.5.3 节提示词 7–9](PROMPT.md)创建只读查询、可选的 `shop-readonly` MCP 和售后核查 Skill。若需要从本章开始，按附录 D.1 建立 [ch03/checkpoint](../ch03/checkpoint) 的独立副本。
+
+要核对参考程序，在 `ch04/checkpoint` 打开终端，依次运行以下命令。
+
+```text
+python readtools.py B001
+python readtools.py NO
+python -m unittest -v test_readtools
+```
+
+表 4-20 中 B001 应显示普通配送预计周日、城西门店 A 库存快照 2 件、资格已核实。NO 应明确返回「订单不存在」。测试会启动一个临时 STDIO 子进程，检查初始化、工具列表和只读查询，不会修改客户端配置。
+
+最后在新会话中核对 [after-sales-review](checkpoint/.agents/skills/after-sales-review/SKILL.md) 的实际调用依据。门店库存需要再次确认，整件换货须经经营者批准。没有客户端连接时可先通过命令行练习只读查询，后续章节仍可继续。
+
+其他独立扩展实验见[第四章四项补充实验](../第四章四项补充实验.md)，入口为 `Codex_Lab` 下的 `python lab04.py --help`。

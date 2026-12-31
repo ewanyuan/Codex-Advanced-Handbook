@@ -20,12 +20,12 @@
       "customer": "模拟顾客乙",
       "eligible": true,
       "verified_damage": true,
-      "note": "杯身破损，顾客希望当天到店换货",
+      "note": "杯身破损，顾客希望周六出门前取得替换商品",
       "source": "教学订单台账 O-B001",
       "requested_by": "周六",
       "shipment_eta": "周日",
       "store_stock": 2,
-      "store": "教学附近门店"
+      "store": "城西门店 A"
     },
     {
       "id": "C001",
@@ -93,6 +93,15 @@
       "part": "G2",
       "result": "适配",
       "evidence": "教学配件确认单 K03"
+    }
+  ],
+  "inquiries": [
+    {
+      "message_id": "004",
+      "product": "C500",
+      "batch": "B",
+      "part": "G2",
+      "source": "教学商品咨询登记 004"
     }
   ]
 }

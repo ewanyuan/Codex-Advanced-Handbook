@@ -46,7 +46,7 @@ def _native_backend():
             except Exception:
                 continue
     except ImportError:
-        raise ConfigError("缺少系统凭据管理依赖，请按附录E.3安装 requirements-api.txt。") from None
+        raise ConfigError("缺少系统凭据管理依赖，请按附录 D.2安装 requirements-api.txt。") from None
     raise ConfigError("无法连接系统凭据管理器。请在本机登录桌面并解锁凭据库，或使用 --offline。")
 
 
@@ -81,7 +81,7 @@ def load_config():
     key, model = os.getenv("OPENAI_API_KEY", "").strip(), os.getenv("OPENAI_MODEL", "").strip()
     if key and model:
         return key, model, "进程环境变量"
-    raise ConfigError("尚未配置API。请在 Codex_Lab 运行 configure_api.py（附录E.3），或使用 --offline。")
+    raise ConfigError("尚未配置API。请在 Codex_Lab 运行 configure_api.py（附录 D.2），或使用 --offline。")
 
 
 def require_config():

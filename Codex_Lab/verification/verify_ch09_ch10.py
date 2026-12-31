@@ -1,5 +1,5 @@
 """第9章至第10章的实际 HTTP 连续验收（标准库、离线、独立临时数据）。"""
-import hashlib,contextlib,json,sqlite3,subprocess,sys,tempfile,time,socket
+import os,hashlib,contextlib,json,sqlite3,subprocess,sys,tempfile,time,socket
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request,urlopen
@@ -53,10 +53,10 @@ def serve(n,db,app="customer",catalog=None):
         proc.terminate();proc.wait(timeout=5)
 
 def rows(db,sql,args=()):
-    with sqlite3.connect(db) as c:return c.execute(sql,args).fetchall()
+    with contextlib.closing(sqlite3.connect(db)) as c:return c.execute(sql,args).fetchall()
 
 def backup(src,dst):
-    with sqlite3.connect(src) as a,sqlite3.connect(dst) as b:a.backup(b)
+    with contextlib.closing(sqlite3.connect(src)) as a,contextlib.closing(sqlite3.connect(dst)) as b:a.backup(b)
 def version(db):return int(rows(db,"SELECT value FROM meta WHERE key='knowledge_version'")[0][0])
 def snap(db):
     return {t:rows(db,"SELECT * FROM "+t) for t in ("cases","requests","records","case_details","proposals","knowledge_feedback")}
@@ -66,6 +66,11 @@ def post_direct(req,path,**values):
 def note(label,**evidence):
     print(json.dumps({"check":label,**evidence},ensure_ascii=False),flush=True)
 
+# The SQLite context manager commits transactions but does not close the file on Windows.
+if not __debug__:
+    raise SystemExit("请取消 Python -O 优化，让验收断言正常执行。")
+if hasattr(sys.stdout,"reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 with tempfile.TemporaryDirectory() as d:
     base=Path(d)/"ch9.db";db=Path(d)/"business.db";cat=Path(d)/"catalog.db";rehearsal=Path(d)/"rehearsal.db"
     question="我的C500水杯能不能使用G2杯盖？"
@@ -85,10 +90,20 @@ with tempfile.TemporaryDirectory() as d:
         assert "G2：不适配；依据：教学配件确认单 K02" in act("/","向客服咨询",order="A001",message=question)
         assert "G2：适配；依据：教学配件确认单 K03" in act("/","向客服咨询",order="B001",message=question)
         v1=rows(base,"SELECT * FROM knowledge ORDER BY batch,part")
+        assert rows(base,"SELECT order_id,state FROM cases")==[("B001","待预留")]
+        assert rows(base,"SELECT COUNT(*) FROM records")==[(1,)]
         note("CH09-LAB-004 已有正式知识",formal=v1,case=rows(base,"SELECT order_id,state FROM cases"),business_records=rows(base,"SELECT count(*) FROM records")[0][0])
+    before_scan=hashlib.sha256(base.read_bytes()).digest()
+    scan=subprocess.check_output([sys.executable,"scan_once.py","--db",str(base)],
+                                 cwd=ROOT/"ch09/checkpoint",encoding="utf-8",
+                                 env={**os.environ,"PYTHONIOENCODING":"utf-8"})
+    pending=json.loads(scan)
+    assert len(pending)==1 and "B001" in scan
+    assert hashlib.sha256(base.read_bytes()).digest()==before_scan, "只读巡检改变了第九章数据库"
+    note("第九章只读巡检",order="B001",count=len(pending),database_unchanged=True)
     snapshot=snap(base);source_sha=hashlib.sha256(base.read_bytes()).hexdigest()
     cmd=[sys.executable,"extract_assets.py","--source",str(base),"--business-db",str(db),"--knowledge-db",str(cat)]
-    r=json.loads(subprocess.check_output(cmd,cwd=ROOT/"ch10/checkpoint",text=True))
+    r=json.loads(subprocess.check_output(cmd,cwd=ROOT/"ch10/checkpoint",text=True,encoding="utf-8",env={**os.environ,"PYTHONIOENCODING":"utf-8"}))
     assert r["records"]==3 and version(cat)==1 and rows(cat,"SELECT * FROM knowledge ORDER BY batch,part")==v1
     assert rows(cat,"SELECT * FROM knowledge_batches")==rows(base,"SELECT * FROM knowledge_batches")
     assert not rows(db,"SELECT name FROM sqlite_master WHERE name IN ('knowledge','knowledge_batches')")
@@ -137,7 +152,7 @@ with tempfile.TemporaryDirectory() as d:
         assert snap(db)==snapshot
         note("CH10-LAB-005 一次发布，两应用复用",customer="适配 K04 v2",advisor="G1、G2均适配；G1依据K04",repeat_version=2,denied_advisor_routes=5,existing_business="B001 待预留")
         cmd=[sys.executable,"query_knowledge.py","--db",str(cat),"--product","C500","--batch","B","--part","G1"]
-        r=json.loads(subprocess.check_output(cmd,cwd=ROOT/"ch10/checkpoint",text=True))
+        r=json.loads(subprocess.check_output(cmd,cwd=ROOT/"ch10/checkpoint",text=True,encoding="utf-8",env={**os.environ,"PYTHONIOENCODING":"utf-8"}))
         assert r["result"]=="适配" and r["evidence"].endswith("K04") and r["knowledge_version"]==2
         note("只读查询命令",result=r)
     assert hashlib.sha256(base.read_bytes()).hexdigest()==source_sha and snap(base)==snapshot and version(base)==1
@@ -145,3 +160,5 @@ with tempfile.TemporaryDirectory() as d:
         assert version(cat)==2 and "K04" in act("/","查询兼容性",product="C500",batch="B",part="G1")
         assert "待预留" in req("/monitor")
     note("重启与基线保护",base_version=1,new_version=2,original_sha_unchanged=True)
+
+    note("第九至十章联合验收",result="PASS")

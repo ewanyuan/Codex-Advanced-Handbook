@@ -15,9 +15,21 @@ def version(conn):
 def lookup(conn, product, batch, part):
     v=version(conn)
     row=conn.execute("SELECT result,evidence,version FROM knowledge WHERE product=? AND batch=? AND part=?",(product,batch,part)).fetchone()
+    missing=[k for k,val in (("product",product),("batch",batch),("part",part)) if not val]
     if not row:
-        return {"product":product,"batch":batch,"part":part,"result":"待核实","evidence":"尚无经过确认的记录" if all((product,batch,part)) else "缺少型号、批次或配件标识","version":v,"knowledge_version":v}
-    return {"product":product,"batch":batch,"part":part,**dict(row),"knowledge_version":v}
+        return {"product":product,"batch":batch,"part":part,"result":"待核实","result_code":"needs_verification",
+                "evidence":"尚无经过确认的记录" if not missing else "缺少型号、批次或配件标识，请核对杯底钢印",
+                "evidence_id":None,"missing_fields":missing,"record_version":None,"version":v,"knowledge_version":v}
+    return {"product":product,"batch":batch,"part":part,**dict(row),"knowledge_version":v,
+            "result_code":"compatible" if row["result"]=="适配" else "incompatible",
+            "evidence_id":row["evidence"].split()[-1],"record_version":row["version"],"missing_fields":[]}
+
+
+def shared_lookup(conn,product,batch,part):
+    """表 10-5 对外契约。保留原界面的中文字段供早期调用方使用。"""
+    row=lookup(conn,product,batch,part)
+    return {**row,"result":row["result_code"],"evidence":row["evidence_id"]}
+
 
 def candidates(conn, product, batch):
     return [lookup(conn,product,batch,p) for p in ("G1","G2")]

@@ -1,12 +1,11 @@
-# 第6章
-    把已有咨询逻辑变成可独立启动的网页。
+# 第六章　独立运行的售后咨询网页
 
-    ## 先使用自己的项目
-    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
+在自己的 `my-project` 里按 [6.7 的三条提示词](PROMPT.md) 开发、验收，再为自己通过验收的版本保存本地 Git 标签 `v0.1`。参考程序不替你创建标签。
 
-    ## 参考检查点
-    readtools、agent和只读服务从上一章延续，新增HTTP服务。
-    双击checkpoint/start.bat或 python start.py。
-    checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+## 查看参考程序
 
-真实AI主线：首次按 Codex_Lab/README.md 运行 configure_api.py 完成本机API配置；以后请本机Codex直接启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。
+在 `Codex_Lab` 根目录运行 `python start.py --chapter 6`。默认真实 API 调用可能计费，首次使用见附录 D.2。尚未准备 API 可运行 `python start.py --chapter 6 --offline`。若默认端口被占用，可加 `--port 8770`。
+
+按表 6-9 逐笔咨询。展开工具轨迹，A001 应有杯盖破损记录、库存 0、时效未知，B001 应为周日送达、库存 2 件，C001 需要补充核实。程序只提供建议。
+
+[运行说明](checkpoint/docs/run.md) 包括怎样单独启动、保留命令行查询和验证服务启停。在 `ch06/checkpoint` 运行 `python -m unittest -v` 可离线检查工具、咨询和网页。

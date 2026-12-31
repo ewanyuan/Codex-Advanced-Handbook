@@ -20,3 +20,9 @@ python start.py --chapter 10 --db ch10/checkpoint/data/business.sqlite3 --knowle
 只读查询：在ch10/checkpoint执行 python query_knowledge.py --db data/catalog.sqlite3 --product C500 --batch B --part G1。早期readtools/mcp_server的静态样例不得替代正式知识查询。
 
 验收：根目录 python verification/verify_ch09_ch10.py；本章checkpoint内 python -m unittest discover -v。离线规则和API协议替身不等于真实模型实测。
+
+审核 S02 后，正式发布前，在 Codex_Lab 根目录执行以下副本预演。若指定了其他数据路径，请同步替换。核对原库仍为版本 1，副本为版本 2。预演失败请保留原库，先按错误提示核对第九章交接条件。
+
+```text
+python ch10/checkpoint/rehearse.py --db ch10/checkpoint/data/business.sqlite3 --knowledge-db ch10/checkpoint/data/catalog.sqlite3
+```

@@ -127,8 +127,9 @@ class Handler(BaseHTTPRequestHandler):
         if "list_compatible_parts" in tools:
             if not outputs:
                 return self.reply({"status": "completed", "output": [call("list_compatible_parts")]})
-            k = next(x for x in json.loads(outputs[0]["output"]) if x["part"] == "G1")
-            return self.reply(response_text("G1：" + k["result"] + "，" + str(k["evidence"])))
+            part = "G2" if "G2" in inp[0]["content"] else "G1"
+            k = next(x for x in json.loads(outputs[0]["output"]) if x["part"] == part)
+            return self.reply(response_text(part + "：" + k["result"] + "，" + str(k["evidence"])))
         if "calculate_net_sales" in tools:
             if outputs:
                 return self.reply(response_text(outputs[0]["output"]))
@@ -290,18 +291,25 @@ class Test(unittest.TestCase):
 
     def test_live_web_processes(self):
         self.save()
+        # Make a clean chapter 9 S01 release; the advisor must see only its extracted catalog.
+        business, catalog = self.path/"business.db", self.path/"catalog.db"
+        self.run_child(ROOT/"verification/prepare_s01.py", self.path)
         for chapter, app in [(6,"customer"),(7,"customer"),(8,"customer"),(9,"customer"),(10,"customer"),(10,"advisor")]:
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1",0))
                 port=sock.getsockname()[1]
             d=ROOT/f"ch{chapter:02}"/"checkpoint"
             args=["start.py","--no-browser"] if chapter<8 else ["run.py","--stage",str(chapter),"--app",app,"--db",str(self.path/f"db{chapter}.sqlite3")]
+            if chapter==10:
+                args=["run.py","--stage","10","--app",app,"--knowledge-db",str(catalog)]
+                if app=="customer":
+                    args+=["--db",str(business)]
             cmd=[sys.executable,*args,"--port",str(port),"--live"]
             with subprocess.Popen(cmd,cwd=d,env=self.child_env(),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as proc:
                 try:
                     root=f"http://127.0.0.1:{port}"
                     for _ in range(80):
-                        if proc.poll() is not None:self.fail("Web process exited")
+                        if proc.poll() is not None:self.fail(f"Web process exited: {chapter}/{app}")
                         try:
                             with urlopen(root,timeout=0.3) as f:page=f.read().decode()
                             break

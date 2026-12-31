@@ -1,10 +1,9 @@
-# 本书附录资源
+# 按附录查资料
 
-- [附录A · AI应用开发开源资源地图（20个方向）](appendix-a/README.md)
-- [附录B · 技术基础与名词速查](appendix-b-glossary.md)
-- [附录C · Codex官方资源与功能索引](appendix-c-official-index.md)
-- [附录D · 进一步学习的公开资料](appendix-d-further-reading.md)
-- [附录E · 本书连续实战配套资源索引](appendix-e-lab-index.md)
-- [附录F · Codex CLI使用手册](appendix-f-cli-guide.md)
+- [A　AI 应用开发开源资源地图](appendix-a/README.md)　20 个方向的项目、组合示例和链接。
+- [B　技术基础与名词速查](appendix-b-glossary.md)
+- [C　官方资源与功能索引](appendix-c-official-index.md) · [C.3 延伸阅读](appendix-d-further-reading.md)
+- [D　连续实战配套资源与 API 配置](appendix-d-lab-index.md)　从留言表到售前、售后双应用的文件与命令。
+- [E　Codex CLI 速查手册](appendix-e-cli-guide.md)
 
-根据当前书稿 V1.29 整理；附录E下载位置与仓库目录同步。A、C的星数、许可和产品入口为书稿中的历史快照（2026-12-25），非实时查验。
+本页按 2026-12-31 终稿 v4 编排。先前的 D、E、F 链接仍可访问。开源项目热度、许可和产品入口保留原资料收集时的信息，使用前请以项目官网为准。

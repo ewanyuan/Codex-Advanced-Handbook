@@ -5,6 +5,7 @@ from urllib.parse import urlparse,parse_qs
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from service import Service,RuleError,ORDERS,FIXTURES
 from agent import respond,advise
+from workflow import Blocked
 
 BASE=Path(__file__).resolve().parent
 E=lambda x:html.escape(str(x),quote=True)
@@ -48,7 +49,13 @@ class Handler(BaseHTTPRequestHandler):
         svc=self.server.svc;rows=svc.query("SELECT * FROM cases ORDER BY rowid DESC")
         data=[]
         for r in rows:
-            vals={"cid":r["id"]};act=""
+            vals=self.guard(r["id"]);act=""
+            ledger=svc.case(r["id"])
+            if r["state"]=="待预留":
+                act=self.form("admin-action","".join(field(k,v) for k,v in vals.items())+
+                    field("action","contact")+'<label>经手店员<input name="actor_name" value="小李" required></label>'
+                    '<label>联系备注<input name="contact_note" required placeholder="已致电门店，正在核实货架"></label>'
+                    '<button>登记联系门店</button>')
             if r["state"]=="待审批":act=self.btn("admin-action","批准换货",{**vals,"action":"approve"})+self.btn("admin-action","拒绝",{**vals,"action":"reject"})
             if r["state"]=="待重新协商":act=self.btn("replan","重新分析方案",vals)+self.btn("admin-action","转人工处理",{**vals,"action":"handoff"})
             if r["state"]=="待顾客确认":act=self.btn("admin-action","核实顾客问题已解决",{**vals,"action":"close"})
@@ -71,14 +78,30 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("policy_text"):
                     evidence += "<details><summary>查看申请时的政策</summary><pre>" + E(d["policy_text"]) + "</pre></details>"
                 evidence += "<br>运行模式：" + E(d["mode"])
+            evidence+="<br>建议编号："+E(ledger["proposal_id"])+" · 版本 "+E(ledger["version"])
+            if r["state"]=="待预留":
+                evidence+="<br>"+("已联系待门店回执 · "+E(ledger["contact_note"])+" · "+E(ledger["updated_by"])+" · "+E(ledger["updated_at"])+" UTC" if ledger["contact_status"]=="contacted_waiting" else '<strong class="error">尚未联系门店</strong>')
+            if ledger["handoff_json"]:
+                evidence+="<details><summary>查看人工交接包</summary><pre>"+E(json.dumps(json.loads(ledger["handoff_json"]),ensure_ascii=False,indent=2))+"</pre></details>"
+            if r["state"]=="待重新协商":
+                evidence+="<br>请联系顾客重新协商，禁止直接留货。"
             data.append([E(r[k]) for k in ("id","order_id","kind","state")]+[evidence,act or "—"])
         self.send('<h1>经营者后台</h1>'+notice+'<section><h2>售后申请</h2>'+table(["申请编号","订单","业务","当前状态","办理依据","操作"],data)+'</section>',"/admin")
     def logistics(self,notice=""):
         rows=self.server.svc.query("SELECT * FROM cases ORDER BY rowid DESC");data=[]
         for r in rows:
             a={"待寄出":("ship","登记寄出"),"待送达":("deliver","登记送达"),"待预留":("reserve","登记预留"),"已预留":("exchange","登记实际换货")}.get(r["state"])
-            ops=self.btn("logistics-action",a[1],{"cid":r["id"],"action":a[0]}) if a else "—"
-            if r["state"]=="待预留":ops+=self.btn("logistics-action","登记预留失败",{"cid":r["id"],"action":"reserve_fail"})
+            guard=self.guard(r["id"])
+            ops=self.btn("logistics-action",a[1],{**guard,"action":a[0]}) if a else "—"
+            if r["state"]=="待预留":
+                fields="".join(field(k,v) for k,v in guard.items())
+                ops=self.form("logistics-action",fields+field("action","reserve")+
+                    '<label>留货码<input name="reserve_code" value="R-802" required></label>'
+                    '<label>门店确认人<input name="actor_name" value="门店值班经理" required></label>'
+                    '<label>有效期<input name="deadline" value="当天 17:30" required></label><button>登记预留</button>')
+                ops+=self.form("logistics-action",fields+field("action","reserve_fail")+
+                    '<label>失败原因<input name="failure_reason" placeholder="如售罄或仅剩样品"></label>'
+                    '<button class="warn">登记预留失败</button>')
             target=self.server.svc.details(r["id"]).get("facts",{}).get("store","—")
             data.append([E(r[k]) for k in ("order_id","kind","state")]+[E(target),ops])
         self.send('<h1>模拟业务后台</h1>'+notice+'<p>仓库和门店的实际办理结果由此处独立登记，不由模型自行生成。</p><section>'+table(["订单","业务","当前状态","门店","操作"],data)+'</section>',"/logistics")
@@ -91,13 +114,101 @@ class Handler(BaseHTTPRequestHandler):
         result=""
         if out:
             result='<section><h2>本次实际运行结果</h2><p>'+E(out["request_id"])+' · '+E(out["observation"])+'</p><div class="grid"><div class="metric">首次执行后的受理记录<b>'+str(out["first_records"])+'</b></div><div class="metric">重试后的受理记录<b>'+str(out["final_records"])+'</b></div></div><p>记录编号：'+E(", ".join(map(str,out["record_ids"])))+'</p><a href="/records">查看实际受理记录与日志</a></section>'
-        self.send('<h1>故障实验</h1><p>使用专用模拟订单 L001。每次实验创建新的请求编号；首次未取得结果时，再用相同编号重试。</p><section><h2>'+("第八章基线：尚未实现请求编号去重" if stage==8 else "第九章改进：相同请求编号只受理一次")+'</h2>'+self.form("experiment",'<label>模拟故障</label><select name="fault"><option value="after">实际受理成功，但响应丢失</option><option value="before">请求未到达业务系统</option><option value="none">正常受理</option></select><button>运行实验</button>')+'</section>'+result,"/experiment")
+        self.send('<h1>故障实验</h1><p>使用专用模拟订单 L001。每次实验创建新的请求编号；首次未取得结果时，再用相同编号重试。</p><section><h2>'+("第八章基线：尚未实现请求编号去重" if stage==8 else "第九章改进：相同请求编号只受理一次")+'</h2>'+self.form("experiment",'<label>模拟故障</label><select name="fault"><option value="after">实际受理成功，但响应丢失</option><option value="before">请求未到达业务系统</option><option value="none">正常受理</option><option value="repeat">正常后同号重复提交</option><option value="changed">同号修改数量</option></select><button>运行实验</button>')+'</section>'+result,"/experiment")
     def monitor(self,notice=""):
         svc=self.server.svc;rows=svc.query("SELECT * FROM cases ORDER BY rowid DESC");overdue=svc.overdue()
+        messages=svc.query("SELECT * FROM notifications ORDER BY rowid DESC")
+        notice+='<section><h2>本地模拟通知</h2>'+table(["操作号","内容","状态"],[[E(x[k]) for k in ("operation_id","message","status")] for x in messages])+'</section>'
         self.send('<h1>运行管理</h1>'+notice+'<section><div class="grid"><div class="metric">售后申请<b>'+str(len(rows))+'</b></div><div class="metric">待跟进超时<b>'+str(len(overdue))+'</b></div></div><p>待跟进是程序根据保存的状态和检查时间计算的，不要求模型持续运行。</p>'+self.btn("scan","运行一次待办检查",{})+'</section><section><h2>检查时间演示</h2>'+table(["订单","当前状态","模拟到达检查时间"],[[E(r["order_id"]),E(r["state"]),self.btn("due","将检查时间设为已到达",{"cid":r["id"]})] for r in rows])+'</section><section><h2>需跟进事项</h2>'+table(["编号","订单","状态"],[[E(r[k]) for k in ("id","order_id","state")] for r in overdue])+'</section>',"/monitor")
     def knowledge(self,notice=""):
         svc=self.server.svc;rows=svc.query("SELECT * FROM knowledge ORDER BY product,batch,part")
         self.send('<h1>共享知识管理</h1>'+notice+'<section><h2>正式教学知识记录</h2>'+table(["型号","批次","配件","结论","依据","记录版本"],[[E(r[k]) for k in ("product","batch","part","result","evidence","version")] for r in rows])+'</section><section><h2>发布经过模拟审核的新知识</h2><p>教学配件确认单 K04：C500 B 批次可以使用 G1 杯盖。点击发布后，两个项目都读取同一份正式记录。真实工作须由业务专家提供依据并审批。</p>'+self.btn("publish","发布教学确认单 K04",{},"")+'</section>',"/knowledge")
+    def response_json(self, value, status=200):
+        payload=json.dumps(value,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(payload)))
+        self.send_header("Cache-Control","no-store")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def api(self,path):
+        """同一教学服务提供 JSON 入口。操作人角色仅作本地模拟。"""
+        s=self.server
+        try:
+            if s.app!="customer" or self.headers.get("X-CSRF-Token")!=s.csrf:
+                raise Blocked("FORBIDDEN","请从本机售后页面取得本次操作凭证")
+            size=int(self.headers.get("Content-Length","0"))
+            if not 0<size<=20000 or self.headers.get_content_type()!="application/json":
+                raise ValueError
+            data=json.loads(self.rfile.read(size))
+            if not isinstance(data,dict):
+                raise ValueError
+            if path=="/api/requests/confirm":
+                cid=s.svc.confirm_proposal(data.get("proposal_id",""),data.get("order_id",""),
+                                           data.get("customer_confirmed") is True)
+            elif path=="/api/experiment" and s.svc.stage>=9:
+                if not data.get("request_id") or not isinstance(data["request_id"],str):
+                    raise ValueError
+                rid=s.svc.request("LAB-"+data["request_id"],"L001","补寄",
+                                 product=data.get("product","C500"),quantity=data.get("quantity",1))
+                return self.response_json({"record_id":rid})
+            else:
+                if not path.startswith("/api/requests/"):
+                    raise ValueError
+                cid,action=path[len("/api/requests/"):].split("/")
+                if action=="approve":
+                    if data.get("decision") not in ("approve","reject"):
+                        raise ValueError
+                    action=data["decision"]
+                    if not data.get("proposal_id"):
+                        raise Blocked("PROPOSAL_MISMATCH","审批必须绑定当前建议")
+                elif action=="reservation":
+                    action={"reserved":"reserve","failed":"reserve_fail"}[data["result"]]
+                    data.setdefault("store_name","")
+                    data.setdefault("reserve_code","")
+                    data.setdefault("failure_reason","")
+                elif action not in ("notify-pickup","contact","ship","deliver","exchange","close","handoff"):
+                    raise ValueError
+                if not data.get("actor_role") or not data.get("actor_name",data.get("store_name","")):
+                    raise Blocked("ROLE_FORBIDDEN","请提供角色和经手人")
+                current=s.svc.case(cid)
+                status={"approve":"pending_approval","reject":"pending_approval",
+                        "reserve":"pending_reservation","reserve_fail":"pending_reservation"}.get(action)
+                expected=data.get("expected_status",status)
+                if action!="notify-pickup" and (not expected or type(data.get("expected_version")) is not int):
+                    raise ValueError
+                attrs={k:data[k] for k in ("store_name","reserve_code","failure_reason","contact_note",
+                      "proposal_id","approval_id","deadline","comment") if k in data}
+                if any(not isinstance(v,str) for v in attrs.values()):
+                    raise ValueError
+                s.svc.transition(cid,action,expected_version=data.get("expected_version"),
+                                 expected_status=expected,actor_role=data["actor_role"],
+                                 actor_name=data.get("actor_name",data.get("store_name","")),**attrs)
+            row=s.svc.case(cid)
+            return self.response_json(dict(request_id=cid,proposal_id=row["proposal_id"],
+                 status=row["status"],version=row["version"],contact_status=row["contact_status"]))
+        except Blocked as exc:
+            return self.response_json(exc.body,exc.status)
+        except (ValueError,TypeError,KeyError,AttributeError,RuleError):
+            return self.response_json({"error_code":"INVALID_INPUT","http_status":400},400)
+
+    def guard(self,cid):
+        row=self.server.svc.case(cid)
+        return dict(cid=cid,expected_version=row["version"],expected_status=row["status"],
+                    proposal_id=row["proposal_id"] or "")
+
+    def progress(self,r):
+        if r["state"]=="已预留":
+            receipt=self.server.svc.query("SELECT * FROM fulfillments WHERE request_id=? AND status='reserved'",(r["id"],))
+            if receipt:
+                item=receipt[0]
+                return f"请凭码前往{item['store_name']}，留货码 {item['reserve_code']}，{item['quantity']} 件，截止 {item['deadline']}"
+            return "请先核实门店留货回执"
+        return {"待审批":"等待经营者批准，尚未受理","待预留":"尚未确认预留，请勿出发，不可直接到店领取",
+                "待顾客确认":"已登记履约，尚需确认问题是否解决","待重新协商":"预留失败，请勿出发，店员将重新协商",
+                "已取消":"原方案已取消","已转人工":"已转人工客服优先协商"}.get(r["state"],r["state"])
+
     def do_GET(self):
         path=urlparse(self.path).path;s=self.server
         if path=="/":return self.home()
@@ -109,8 +220,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send("<h1>页面不存在</h1>",status=404)
     def do_POST(self):
         s=self.server;path=urlparse(self.path).path
+        if path.startswith("/api/"):return self.api(path)
         try:
-            if int(self.headers.get("Content-Length","0"))>20000:raise RuleError("输入过长")
+            if not 0<=int(self.headers.get("Content-Length","0"))<=20000:raise RuleError("输入过长")
             fields=parse_qs(self.rfile.read(int(self.headers.get("Content-Length","0"))).decode(),keep_blank_values=True);val=lambda k:fields.get(k,[""])[0]
             if val("csrf")!=s.csrf:raise RuleError("页面已失效，请刷新")
             if s.app=="advisor" and path not in ("/compat","/advise"):raise RuleError("咨询助手无售后办理权限")
@@ -146,27 +258,31 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/progress":
                 order=val("order");s.svc.order(order)
                 rows=s.svc.query("SELECT * FROM cases WHERE order_id=? ORDER BY rowid DESC",(order,))
-                detail='<section><h2>实际办理进度</h2>'+table(["申请","业务","状态","说明"],[[E(r["id"]),E(r["kind"]),E(r["state"]),E({"待审批":"等待经营者批准，尚未受理","待预留":"尚未确认预留，不可直接到店领取","已预留":"门店已登记预留，可以联系门店确认领取","待顾客确认":"已登记履约，尚需确认问题是否解决","待重新协商":"预留失败，需要重新协商","已取消":"原方案已取消","已转人工":"等待人工接手"}.get(r["state"],r["state"]))] for r in rows])+'</section>'
+                detail='<section><h2>实际办理进度</h2>'+table(["申请","业务","状态","说明"],[[E(r["id"]),E(r["kind"]),E(r["state"]),E(self.progress(r))] for r in rows])+'</section>'
                 return self.home(detail,order)
             if path=="/confirm":
                 cid=s.svc.confirm_proposal(val("proposal"));row=s.svc.case(cid)
-                return self.home('<div class="notice">申请 '+E(cid)+' · 当前业务状态：'+E(row["state"])+'</div>',row["order_id"])
+                return self.home('<div class="notice">申请 '+E(cid)+' · 当前业务状态：'+E(row["state"])+' · '+E(self.progress(row))+'</div>',row["order_id"])
             if path in ("/admin-action","/logistics-action"):
                 action=val("action")
-                if path=="/admin-action" and action not in ("approve","reject","close","handoff"):raise RuleError("此后台不支持该操作")
+                if path=="/admin-action" and action not in ("approve","reject","close","handoff","contact"):raise RuleError("此后台不支持该操作")
                 if path=="/logistics-action" and action not in ("ship","deliver","reserve","exchange","reserve_fail"):raise RuleError("此后台不支持该操作")
-                s.svc.transition(val("cid"),action)
+                attrs={k:val(k) for k in ("contact_note","deadline","reserve_code","failure_reason","actor_name") if k in fields and (val(k) or k!="failure_reason")}
+                s.svc.transition(val("cid"),action,expected_version=val("expected_version"),
+                                 expected_status=val("expected_status"),proposal_id=val("proposal_id"),**attrs)
                 return self.admin('<p class="notice">操作已完成</p>') if path=="/admin-action" else self.logistics('<p class="notice">操作已完成</p>')
             if path=="/experiment":return self.experiment_page(s.svc.experiment(val("fault")))
             if path=="/due" and s.svc.stage>=9:s.svc.set_due(val("cid"));return self.monitor()
             if path=="/scan" and s.svc.stage>=9:
-                n=len(s.svc.overdue());s.svc.event("scan",f"发现 {n} 项待跟进")
+                n=s.svc.scan()
                 return self.monitor(f'<p class="notice">本次检查发现 {n} 项待跟进事项，记录已写入运行日志。</p>')
             if path=="/publish" and s.svc.stage>=10:return self.knowledge(f'<p class="notice">当前正式知识版本：{s.svc.publish()}</p>')
             if path=="/compat" and s.svc.stage>=10:
                 r=s.svc.compat(val("product"),val("batch"),val("part"))
                 return self.home('<div class="notice"><b>'+E(r["result"])+'</b><p>依据：'+E(r["evidence"])+' · 记录版本 '+E(r["version"])+'</p></div>')
             raise RuleError("本检查点不支持此操作")
+        except Blocked as ex:
+            return self.send(f'<h1>操作未完成</h1><p class="notice error">{E(ex.body["error_code"])} · {E(ex)}</p><a href="/">返回并刷新</a>',status=ex.status)
         except (RuleError,ValueError,KeyError) as ex:self.send(f'<h1>操作未完成</h1><p class="notice error">{E(ex)}</p><p><a href="/">返回并重试</a></p>',status=400)
 
 def main():

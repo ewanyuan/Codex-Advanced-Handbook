@@ -4,3 +4,8 @@ data/
 *.sqlite3
 *.db
 .env
+*.sqlite
+*.sqlite-journal
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

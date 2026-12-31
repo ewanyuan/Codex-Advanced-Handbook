@@ -1,6 +1,10 @@
-# 附录F　Codex CLI使用手册
+# Codex CLI 分步说明（保留旧版 F 编号）
+
+新版对应[附录 E](appendix-e-cli-guide.md)。
 
 Codex CLI让我们直接在终端中启动项目会话，也能由程序以非交互方式调用Codex。本附录集中介绍从安装、登录到常用命令的操作方式。Windows、macOS和Linux的操作略有差异，命令选项以本机codex --help及官方文档为准。
+
+<a id="install"></a>
 
 ## F.1　安装与更新
 
@@ -37,6 +41,8 @@ npm install -g @openai/codex@latest
 
 官方CLI安装说明也提供其他方式。[F-1]
 
+<a id="login"></a>
+
 ## F.2　登录与检查账号状态
 
 先运行：
@@ -66,6 +72,8 @@ codex login status
 ```
 
 设备码仅自行使用。若出现Windows套接字访问错误10013，参见F.8；不要为了登录而关闭系统安全防护。[F-2]
+
+<a id="project"></a>
 
 ## F.3　打开项目并进行第一次操作
 
@@ -99,6 +107,8 @@ codex --sandbox workspace-write --ask-for-approval on-request
 
 预期看到Codex对当前目录的读取记录和回答。若当前目录并非my-project，输入/exit退出后改到正确目录再启动。新建独立项目时，可以在新会话输入/init，请Codex形成初始AGENTS.md；已有项目指引时先阅读，不覆盖原有规则。
 
+<a id="session"></a>
+
 ## F.4　继续会话及创建分支
 
 退出交互会话后，在终端执行下列命令，可选择原会话继续，也可从历史会话分出新的讨论。第3章已经安排了一次完整的实际体验。
@@ -113,6 +123,8 @@ CLI会话操作速查
 | 从旧会话创建分支 | codex fork | 选择会话并建立新的讨论分支 |
 
 交互区中输入/exit退出后再运行这些终端命令。会话的分支不是文件的分支，若需要隔离代码修改，应另行使用独立目录或Git工作树。
+
+<a id="commands"></a>
 
 ## F.5　交互会话常用命令
 
@@ -135,6 +147,8 @@ CLI会话操作速查
 
 如果某条命令不存在，先查看交互区的命令列表以及codex --help，不需要为了书中的命令强行修改安装环境。[F-3][F-4]
 
+<a id="config"></a>
+
 ## F.6　配置与扩展
 
 CLI用户级配置通常位于 ~/.codex/config.toml（Windows中~代表当前用户主目录），受信任的项目还可采用项目内.codex/config.toml。项目规则、Skill则分别保存在AGENTS.md及项目的.agents/skills等目录；这些是不同用途的文件。
@@ -156,6 +170,8 @@ codex mcp --help
 ```
 
 不必手改配置文件来完成每一项设置。需要修改时，先请Codex读取当前配置、说明影响，核对后再修改指定项，并保留备份。[F-4][F-5][F-6]
+
+<a id="exec"></a>
 
 ## F.7　由程序非交互调用Codex
 
@@ -184,6 +200,8 @@ codex exec --help
 ```
 
 第4章的软件调用实验进一步展示了如何把真实事件与结构化报告放到应用页面。若账号或环境不允许调用，则保留错误并完成离线参考验证，不将模拟结果视作真实模型输出。[F-4]
+
+<a id="help"></a>
 
 ## F.8　常见问题
 

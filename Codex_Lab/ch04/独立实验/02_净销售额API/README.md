@@ -1,6 +1,20 @@
-# 4.2.2–4.2.3 净销售额工具实验
-先运行 python api_experiment.py 验证通用工具、专用工具、负净额和非法参数。离线结果只验证执行层，并非模型选择证据。再执行 python compare_departments.py 验证20部门中严格大于10%的五条异常。CH04-005 使用 compare_modes.py --live 完成三组真实模型对照，自动记录调用、覆盖、结果、耗时和实际 Token；不把本地计算耗时当模型成本。默认不加 --live 为离线协议测试。
-真实模型API实验可选：先按 Codex_Lab/README.md 运行 configure_api.py 完成本机配置（可能计费）；分别执行 python api_experiment.py --live --variant A --repeat 3 --out A.json；将A替换为B、C、shell并更换输出文件名。每个任务从独立输入开始。核对 tasks.json 对应验收口径，记录工具选择、实际参数、返回结果、错误调用、最终答复；本包不预先填写模型成绩。
+# 4.1.2　调用现成的命令行程序
 
-## V1.2补充
-本书新增 CH04-005、007、013、014 四项完整配套；从 Codex_Lab 根目录执行 python lab04.py --help，按根目录《第四章四项补充实验.md》操作。05的离线测试不代表模型对照；14/15真实CLI需已登录并支持相应模式。
+在本目录打开 Codex，发送提示词 2。检查执行记录中是否先查看帮助，再使用整数分计算销售 100 元、退货 10 元的净额。也可以手动核对。
+
+```text
+python net_sales.py --help
+python net_sales.py --sales-cents 10000 --returns-cents 1000
+```
+
+程序应返回 `{"net_cents": 9000}`，即 90 元。
+
+## 4.2　工具与批量调用
+
+- `python api_experiment.py` 离线验证通用命令与专用工具执行结果，同时检查净额为负、输入非法两种情况。
+- `python compare_departments.py` 检查 20 个部门，严格按降幅大于 10% 筛选，应命中 D02、D04、D07、D10、D18。
+- `python compare_modes.py` 默认离线运行，只检查请求和计算流程。三种方式的实际模型调用、覆盖率、耗时和用量对照见[第四章四项补充实验](../../../第四章四项补充实验.md)。
+
+### 可选的真实模型实验
+
+真实调用可能产生费用。获准后按 [Codex_Lab 说明](../../../README.md)配置本机，再使用 `python compare_modes.py --live`，或执行 `python api_experiment.py --live --variant A --repeat 3 --out A.json`，把 A 依次换成 B、C、shell 并更换输出文件名。各任务从独立输入开始，按 `tasks.json` 核对工具选择、参数、错误与最终答复。请妥善保管实际记录。

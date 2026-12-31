@@ -94,3 +94,32 @@ class KnowledgeTests(unittest.TestCase):
         self.assertFalse(svc.query("SELECT name FROM sqlite_master WHERE name='knowledge'"))
         self.assertFalse(svc.knowledge_query("SELECT name FROM sqlite_master WHERE name='cases'"))
         with self.assertRaises(ValueError):extract(self.db,dest,cat)
+
+    def test_offline_preview_preserves_both_databases(self):
+        from extract_assets import extract
+        from rehearse import rehearse
+        from knowledge import connection,shared_lookup
+        svc=Service(self.db,9)
+        cid=svc.create_case("B001","换货")
+        svc.transition(cid,"approve")
+        self.initial(svc)
+        base=self.db.read_bytes()
+        business=self.db.with_name("business.sqlite3")
+        catalog=self.db.with_name("catalog.sqlite3")
+        extract(self.db,business,catalog)
+        app=Service(business,10,catalog)
+        app.prepare_knowledge("S02")
+        with self.assertRaises(ValueError):
+            rehearse(business,catalog)
+        app.review_knowledge("S02")
+        before=business.read_bytes(),catalog.read_bytes()
+        result=rehearse(business,catalog)
+        self.assertEqual((result["preview_version"],result["formal_version"]),(2,1))
+        self.assertEqual(len(result["checks"]),5)
+        self.assertEqual(before,(business.read_bytes(),catalog.read_bytes()))
+        self.assertEqual(base,self.db.read_bytes())
+        with connection(catalog,True) as conn:
+            missing=shared_lookup(conn,"C500","","G1")
+            self.assertEqual((missing["result"],missing["missing_fields"]),("needs_verification",["batch"]))
+            valid=shared_lookup(conn,"C500","A","G2")
+            self.assertEqual((valid["result"],valid["evidence"],valid["record_version"]),("incompatible","K02",1))

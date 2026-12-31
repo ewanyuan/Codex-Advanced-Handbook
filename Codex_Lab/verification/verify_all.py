@@ -3,6 +3,16 @@ import subprocess,sys,json,csv,os,tempfile,time,shutil,hashlib,sqlite3
 from urllib.request import urlopen,Request
 from urllib.parse import urlencode
 from lxml.html import fromstring
+if not __debug__:
+    raise SystemExit("请取消 Python -O 优化，让验收断言正常执行。")
+import socket
+for port in range(18760,18764):
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1",port))
+        except OSError as exc:
+            raise SystemExit(f"本机测试端口 {port} 已占用或不可用，请确认后再运行。") from exc
+os.environ.update(PYTHONUTF8="1",PYTHONIOENCODING="utf-8")
 ROOT=Path(__file__).resolve().parent.parent;V=ROOT/'verification';V.mkdir(exist_ok=True)
 checks=[]
 def check(name,fn):
@@ -20,17 +30,20 @@ def data():
     return '20条原始记录全部保留，编号和内容逐项一致（人工参考，非模型实测）'
 check('02 数据',data)
 def context():
-    f=json.loads((ROOT/'ch03/checkpoint/fixtures.json').read_text());o={x['id']:x for x in f['orders']}
+    f=json.loads((ROOT/'ch03/checkpoint/fixtures.json').read_text(encoding='utf-8'));o={x['id']:x for x in f['orders']}
     assert o['A001']['eligible'] and o['A001']['verified_damage'] and o['B001']['store_stock']==2 and o['B001']['shipment_eta']=='周日' and not o['C001']['eligible']
-    assert not any(k['product']=='C500' and k['batch']=='B' and k['part']=='G1' for k in f['knowledge'])
-    return 'A001/B001/C001及缺失K04四组依据与资料一致'
+    assert any((i['message_id'],i['product'],i['batch'],i['part'])==('004','C500','B','G2') for i in f['inquiries'])
+    assert not any(k['product']=='C500' and k['batch']=='B' and k['part'] in ('G1','G2') for k in f['knowledge'])
+    return '001、003、006 的订单依据与 004 商品咨询资料一致，B 批次杯盖尚待核实'
 check('03 业务资料',context)
-for n,mods in [(4,('test_readtools',)),(5,('test_readtools','test_agent')),(6,('test_readtools','test_agent')),(7,('test_readtools','test_agent')),(8,('test_readtools','test_lab')),(9,('test_readtools','test_lab')),(10,('test_readtools','test_lab','test_knowledge_continuity'))]:
+for n in range(4,11):
+    mods = sorted(p.stem for p in (ROOT/f'ch{n:02}'/'checkpoint').glob('test_*.py'))
+    if not mods:raise AssertionError(f'第 {n} 章没有发现测试')
     check(f'{n:02} 自动验收',lambda n=n,mods=mods:test(n,*mods))
 def cli():
     p=run(5,'start.py','--offline','--order','B001','--message','杯子坏了周六出门')
     assert '规则模拟' in p.stdout and '周日' in p.stdout and '换货' in p.stdout
-    (V/'ch05_cli.txt').write_text(p.stdout);return '实际输出包含周日送达、门店库存和换货审批'
+    (V/'ch05_cli.txt').write_text(p.stdout,encoding='utf-8');return '实际输出包含周日送达、门店库存和换货审批'
 check('05 命令行',cli)
 def txt(p):return ' '.join(p.text_content().split())
 procs=[];tmp=tempfile.TemporaryDirectory()
@@ -50,6 +63,7 @@ def serve(n,p,app=None):
         cmd=[sys.executable,'run.py','--stage',str(n),'--app',app,'--port',str(p),'--db',str(Path(tmp.name)/f'ch{n}.db'),'--offline']
     proc=subprocess.Popen(cmd,cwd=ROOT/f'ch{n:02}'/'checkpoint',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);procs.append(proc)
     for i in range(90):
+        if proc.poll() is not None:raise RuntimeError(f"第 {n} 章测试服务启动失败")
         try:get(p);return
         except OSError:time.sleep(.06)
     raise RuntimeError(f'launch failure {n}')
@@ -85,7 +99,7 @@ try:
     db=str(Path(tmp.name)/'ch9.db')
     proc=run(9,'scan_once.py','--db',db);assert len(json.loads(proc.stdout))==1
     checks.append({'check':'09 待办','result':'实际Web待办数1，独立命令扫描同一数据库为1'})
-    result=subprocess.check_output([sys.executable,str(V/'verify_ch09_ch10.py')],text=True)
+    result=subprocess.check_output([sys.executable,str(V/'verify_ch09_ch10.py')],encoding='utf-8')
     checks.extend(json.loads(line) for line in result.splitlines())
 finally:
     for proc in procs:proc.terminate()

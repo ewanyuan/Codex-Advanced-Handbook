@@ -1,12 +1,21 @@
-# 第5章
-    从咨询建议到可调用的智能体。
+# 第五章　售后咨询智能体
 
-    ## 先使用自己的项目
-    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
+先在自己的 `my-project` 里按 [5.7 的五条提示词](PROMPT.md) 处理三笔咨询，再用本章 `checkpoint` 对照。不要把参考成品复制到已有练习目录。
 
-    ## 参考检查点
-    可运行命令行，真实API调用和独立的离线规则模拟。
-    python start.py --order B001 --message "杯子坏了周六出门"；python -m unittest -v test_readtools test_agent。实际子智能体与API由读者验证。
-    checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+## 运行参考程序
 
-真实AI主线：首次按 Codex_Lab/README.md 运行 configure_api.py 完成本机API配置；以后请本机Codex直接启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。
+在 `Codex_Lab` 根目录执行 `python start.py --chapter 5`，按提示输入订单号和诉求。真实模型调用可能计费，首次使用按附录 D.2 配置。没有 API 时，在命令末尾加 `--offline`。
+
+需要直接指定订单时，进入 `ch05/checkpoint`，执行以下离线示例。
+
+```sh
+python -m unittest -v
+python start.py --offline --order B001 --message "杯子坏了，周六要出门"
+python start.py --offline --order A001 --message "杯盖破了，可以补寄吗？"
+python start.py --offline --order C001 --message "杯盖破了，可以补寄吗？"
+python start.py --offline --order B001 --message "G1 杯盖能不能用？"
+```
+
+移除 `--offline` 即使用配置好的真实模型。查看 `model`、`trace` 和 `calls`，逐项核对模型、查询顺序与工具返回值。离线模式显示 `model: null`，只验证规则。最后一条还会查询配件关系，本章没有正式适配依据，应显示「待核实」。
+
+参考 [三笔咨询记录](checkpoint/docs/三笔咨询记录.md) 和 [三项复核](checkpoint/docs/咨询复核.md) 时，请保留自己运行的结果。子智能体的实际检查记录由你在练习时生成。

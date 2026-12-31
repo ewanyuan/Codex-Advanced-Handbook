@@ -15,7 +15,7 @@ def call(name,args):
     raise ValueError('未知工具')
 def main():
     p=argparse.ArgumentParser();p.add_argument('--live',action='store_true');p.add_argument('--variant',choices=['A','B','C','shell'],default='C');p.add_argument('--repeat',type=int,default=1);p.add_argument('--out',default='results.json');a=p.parse_args()
-    tool=json.loads((BASE/f'tool_{a.variant}.json').read_text());tasks=json.loads((BASE/'tasks.json').read_text())
+    tool=json.loads((BASE/f'tool_{a.variant}.json').read_text(encoding="utf-8"));tasks=json.loads((BASE/'tasks.json').read_text(encoding="utf-8"))
     if not a.live:
         actual=[]
         for name,args in [('shell_command',{'command':'python net_sales.py --sales-cents 10000 --returns-cents 1000','workdir':'.'}),('calculate_net_sales',{'sales_cents':10000,'returns_cents':1000}),('calculate_net_sales',{'sales_cents':0,'returns_cents':500}),('calculate_net_sales',{'sales_cents':-1,'returns_cents':0})]:
@@ -42,5 +42,5 @@ def main():
                     except (ValueError,TypeError,KeyError,subprocess.CalledProcessError) as e:value={'error':str(e)}
                     inp.append({'type':'function_call_output','call_id':q['call_id'],'output':json.dumps(value,ensure_ascii=False)})
             logs.append({'task':task,'repeat':rep,'model':model,'variant':a.variant,'events':events,'input_and_tool_results':inp})
-            Path(a.out).write_text(json.dumps(logs,ensure_ascii=False,indent=2))
+            Path(a.out).write_text(json.dumps(logs,ensure_ascii=False,indent=2),encoding="utf-8")
 if __name__=='__main__':main()

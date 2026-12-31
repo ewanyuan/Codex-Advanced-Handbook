@@ -5,7 +5,7 @@ from urllib.request import urlopen
 ROOT=Path(__file__).resolve().parent
 def main():
     if sys.version_info<(3,10):raise SystemExit("需要 Python 3.10 或更新版本。")
-    p=argparse.ArgumentParser();p.add_argument("--chapter",type=int,choices=[8,9,10]);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True);p.add_argument("--port",type=int,default=8765);p.add_argument("--no-browser",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--chapter",type=int,choices=[8,9,10]);g=p.add_mutually_exclusive_group();g.add_argument("--live",dest="live",action="store_true");g.add_argument("--offline",dest="live",action="store_false");p.set_defaults(live=True);p.add_argument("--port",type=int,default=8765);p.add_argument("--no-browser",action="store_true");p.add_argument("--db",type=Path);a=p.parse_args()
     n=a.chapter or 8
     if n is None:
         print("8 — 开发与验收售后客服\n9 — 故障实验及持续运行\n10 — 共享知识与商品咨询助手")
@@ -20,6 +20,7 @@ def main():
     try:
         for app,port in apps:
             cmd=[sys.executable,str(ROOT/"run.py"),"--stage",str(n),"--app",app,"--port",str(port)]+(["--live"] if a.live else ["--offline"])
+            if a.db and app=="customer":cmd+=["--db",str(a.db.resolve())]
             procs.append(subprocess.Popen(cmd,cwd=ROOT))
         for proc,(_,port) in zip(procs,apps):
             for _ in range(80):

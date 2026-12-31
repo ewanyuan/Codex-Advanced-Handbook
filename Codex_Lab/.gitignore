@@ -1,0 +1,20 @@
+# 各章运行时生成的本机文件
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+**/checkpoint/data/
+**/skill_runs/
+verification/*_unit.txt
+verification/*_response.html.txt
+verification/ch05_cli.txt
+verification/验证结果.json
+verification/启动器验证.json

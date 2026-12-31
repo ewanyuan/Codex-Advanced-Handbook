@@ -1,12 +1,16 @@
-# 第7章
-    基于真实原型进行系统分析、方案讨论。
+# 第七章　从只读咨询到双页静态草图
 
-    ## 先使用自己的项目
-    在Codex打开自己的my-project，把PROMPT.md中对应任务交给Codex。由Codex按实际路径读取本章所需资料，并负责必要归档、备份、运行和测试；不要覆盖已有成果。读者检查实际结果并确认业务、权限及模型选择。
+本章继续使用第六章的咨询原型，新增的是设计交接材料。按 [7.4 的三条提示词](PROMPT.md) 在自己的 `my-project` 中完成练习。以下文件供独立对照，不覆盖练习目录。
 
-    ## 参考检查点
-    继承可运行原型，另有初步 design.md。
-    运行 start.py，与截图或实际页面对照，确认第6章没有提交、审批或办理入口。
-    checkpoint/ 是作者提供的完成态参考，不是要求读者把整个目录覆盖到自己的项目。
+## 试用与对照
 
-真实AI主线：首次按 Codex_Lab/README.md 运行 configure_api.py 完成本机API配置；以后请本机Codex直接启动本项目（默认真实模型；--live 亦可）。没有调用条件时显式加 --offline，仅体验确定性规则和业务流程。使用自己的项目时以实际运行命令为准；checkpoint 是单独参考，不覆盖已有成果。
+在 `Codex_Lab` 根目录执行 `python start.py --chapter 7`，默认调用真实 API，可能计费。未按附录 D.2 配置时，可加 `--offline` 验证只读规则。详见 [运行说明](checkpoint/docs/run.md)。
+
+| 交接材料 | 核对内容 |
+| --- | --- |
+| [原型试用记录](checkpoint/docs/原型试用记录.md) | 先读三笔查询结果，再查还有哪些事必须由人接手 |
+| [设计方案](checkpoint/docs/design.md) | 五角色的权限、S0–S5 及三道状态闸门 |
+| [顾客进度页](checkpoint/docs/mockups/customer.html) | 先单独看 S3，判断顾客现在能不能出发。切到 S4，找留货码和截止时间 |
+| [店员与经营者后台](checkpoint/docs/mockups/staff.html) | 对照两个时刻的批准、预留、通知、核销及记录提供方 |
+
+请在本地双击两个 HTML 文件，按表 7-11 分别切换 S3 和 S4。无需网页服务，无业务写入。GitHub 文件页显示 HTML 源码，请先下载完整仓库。第六章原有测试可在 `ch07/checkpoint` 运行 `python -m unittest -v` 复查。

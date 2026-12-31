@@ -12,11 +12,16 @@ if n is None:
     try:n=int(input("选择章节 5–10：").strip())
     except (ValueError,EOFError):raise SystemExit("请输入章节号")
 if n not in range(5,11):raise SystemExit("只可启动第5—10章")
+if n==10:
+    if not a.db or not a.knowledge_db:
+        p.error("先按 10.4.1 提取双库，再同时传入 --db 和 --knowledge-db。参见 ch10/README.md。")
+    if not a.db.is_file() or not a.knowledge_db.is_file() or a.db.samefile(a.knowledge_db):
+        p.error("第十章需要两个不同的现有文件：售后业务库与共享知识库。请核对路径。")
 folder=ROOT/f"ch{n:02}"/"checkpoint"
 cmd=[sys.executable,str(folder/"start.py")]
 if n!=5:cmd+=["--port",str(a.port)]+(["--no-browser"] if a.no_browser else [])
 if a.db:
-    if n not in (9,10):p.error("--db 用于第9—10章连续实验")
+    if n not in (8,9,10):p.error("--db 用于第8—10章连续实验")
     cmd+=["--db",str(a.db.resolve())]
 if a.knowledge_db:
     if n!=10:p.error("--knowledge-db 用于第10章")

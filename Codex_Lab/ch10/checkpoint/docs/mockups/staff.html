@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>换货交接记录 · B001 · 小明网店</title>
+<style>
+:root { color-scheme:light; --ink:#152e39; --muted:#4f686e; --green:#0a635d; --line:#d6e2dd; --paper:#fff; }
+* {box-sizing:border-box}
+body {background:#f2f6f4;color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+header {background:#12373b;color:#fff}
+header div,main {margin:0 auto;width:min(92%,820px)}
+header div,nav,.meta {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header div {padding:17px 0;letter-spacing:.04em}
+header small {color:#c7e0da}
+main {padding:34px 0}
+small,footer,nav,.meta {font-size:14px;color:var(--muted)}
+nav a {color:var(--green);text-underline-offset:4px}
+h1 {font-size:clamp(25px,5vw,34px);margin:4px 0 24px;letter-spacing:-.025em}
+h2 {font-size:clamp(20px,4.5vw,27px);margin:10px 0 6px}
+p,h3 {margin:0 0 14px}
+.state {background:var(--paper);padding:clamp(16px,4vw,28px);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 10px #163a3705}
+fieldset {border:0;padding:0;margin:0;min-width:0}
+legend {color:var(--muted);margin:0 0 5px;font-size:14px}
+label {display:inline-block;padding:10px 15px;border:1px solid var(--line);background:white;color:var(--ink);
+font-weight:600;font-size:15px;cursor:pointer;border-radius:9px;margin:0 6px 16px 0}
+input {position:absolute;opacity:0;pointer-events:none}
+input:focus-visible+label {outline:3px solid #b17100;outline-offset:3px}
+input:checked+label {background:var(--green);color:white;border-color:var(--green)}
+#s3:checked~.s4,#s4:checked~.s3 {display:none}
+.meta {border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.tag {background:#fff0d8;color:#804500;font-size:14px;border-radius:6px;padding:4px 9px;font-weight:600}
+.s4 .tag {background:#e2f2ec;color:var(--green)}
+.guide {padding:16px 18px;border-radius:9px;background:#f3f7f5;margin-top:20px}
+.guide p:last-child {margin:0}
+code {font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:var(--green)}
+dl {margin:12px 0 0}
+dl div {display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+dt {font-weight:600}
+dt code {display:block;font-weight:400;font-size:12px}
+dd {margin:0}
+dd:last-child {font-size:14px;color:var(--muted)}
+button {font:inherit;padding:8px 13px;background:#e0e5e5;border:1px solid #c7d1d0;color:#546067;border-radius:7px;cursor:not-allowed;margin-right:9px}
+button:disabled {pointer-events:none}
+.lock {cursor:not-allowed;display:inline-block}
+.ticket {color:var(--green);font-size:33px;letter-spacing:.08em;font-weight:700;display:block}
+footer {margin-top:20px}
+@media(max-width:600px) { dl div {grid-template-columns:1fr;gap:3px}label {font-size:14px;padding:9px}header div {gap:2px} }
+</style>
+</head>
+<body>
+<header><div><strong>小明网店　/　店员与经营者</strong><small>第七章　静态教学草图</small></div></header>
+<main>
+<nav><span>订单 B001　·　保温杯换货</span><a href="customer.html">查看顾客进度 →</a></nav>
+<h1>换货交接记录</h1>
+<fieldset>
+<legend>切换查看两个时刻</legend>
+<input type="radio" name="snapshot" id="s3" checked><label for="s3">S3　门店未回复</label>
+<input type="radio" name="snapshot" id="s4"><label for="s4">S4　门店已留货</label>
+<section class="state s3">
+<div class="meta"><span>周五 10:00</span><span class="tag">Gate-2 · 通知锁定</span></div>
+<h2>已批准，等门店确认留货</h2>
+<dl><div><dt>顾客确认<code>customer_confirmation</code></dt><dd>同意到城西门店换货</dd><dd>顾客乙 · 周五 09:45</dd></div>
+<div><dt>经营者审批<code>owner_approval</code></dt><dd>已批准 · 城西门店</dd><dd>经营者小明 · 周五 10:00</dd></div>
+<div><dt>门店预留回执<code>store_reservation</code></dt><dd>待回复，尚无留货码</dd><dd>城西门店 · 待提供</dd></div>
+<div><dt>通知发送记录<code>notification_sent</code></dt><dd>未发送</dd><dd>值班店员小林 · 等待回执</dd></div>
+<div><dt>到店核销记录<code>pickup_handover</code></dt><dd>未完成，未收到核销凭证</dd><dd>城西门店 · 待交接</dd></div>
+</dl>
+<div class="guide">
+<span class="lock" title="缺少门店预留回执。库存快照 2 件，不能代替实际留货。" tabindex="0"><button type="button" disabled title="缺少门店预留回执。库存快照 2 件，不能代替实际留货。">发送出发通知</button></span>
+<small>缺少门店预留回执。库存快照 2 件，不能代替实际留货。</small>
+</div>
+</section><section class="state s4">
+<div class="meta"><span>周五 10:20</span><span class="tag">Gate-3 · 结案锁定</span></div>
+<h2>已通知顾客，等到店核销</h2>
+<dl><div><dt>顾客确认<code>customer_confirmation</code></dt><dd>同意到城西门店换货</dd><dd>顾客乙 · 周五 09:45</dd></div>
+<div><dt>经营者审批<code>owner_approval</code></dt><dd>已批准 · 城西门店</dd><dd>经营者小明 · 周五 10:00</dd></div>
+<div><dt>门店预留回执<code>store_reservation</code></dt><dd>1 件 · R-802<br>截止周六 18:00</dd><dd>城西门店 · 周五 10:15</dd></div>
+<div><dt>通知发送记录<code>notification_sent</code></dt><dd>已发送留货码与截止时间</dd><dd>值班店员小林 · 周五 10:20</dd></div>
+<div><dt>到店核销记录<code>pickup_handover</code></dt><dd>未完成，未收到核销凭证</dd><dd>城西门店 · 待交接</dd></div>
+</dl>
+<div class="guide">
+<span class="lock" title="顾客尚未到店。门店核对订单号、留货码和旧杯，填写核销凭证后才能开放。" tabindex="0"><button type="button" disabled title="顾客尚未到店。门店核对订单号、留货码和旧杯，填写核销凭证后才能开放。">确认换货完成</button></span>
+<small>顾客尚未到店。门店核对订单号、留货码和旧杯，填写核销凭证后才能开放。</small>
+</div>
+</section>
+</fieldset>
+<footer>仅展示模拟记录。切换时刻不会提交申请、发送消息或改变订单。</footer>
+</main></body>
+</html>

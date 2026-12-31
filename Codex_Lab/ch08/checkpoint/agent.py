@@ -26,7 +26,7 @@ def respond(service,order_id,message,live=False,transport=post,order_override=No
             k=service.compat(order["product"],order["batch"],part)
             return {"text":f"{part}：{k['result']}；依据：{k['evidence']}。","proposal":"","trace":trace+["query_compat"]}
         if not(order["eligible"] and order["verified_damage"]):
-            return {"text":"尚未核实办理资格或破损情况，需要人工核实；暂不能提出办理申请。","proposal":"","trace":trace}
+            return {"text":"尚未核实办理资格或破损情况，请补充破损照片和资格核验材料，需要人工核实；暂不能提出办理申请。","proposal":"","trace":trace}
         urgent=any(w in message for w in ("周六","今天","明天","出门","急","赶"))
         explicit_exchange=any(w in message for w in ("换货","换新","整杯","杯身"))
         lid="杯盖" in order.get("note","") and "破损" in order.get("note","")
